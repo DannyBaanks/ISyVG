@@ -9,8 +9,17 @@ sitting on the shore. Only ISyVG ops; the engine does all the drawing.
 from __future__ import annotations
 
 import math
+import os
 import random
 from pathlib import Path
+
+# Animation: ISYVG_FRAMES=N ISYVG_FRAME=i writes frame i of an N-frame loop
+# (examples/frames/). Unset, the output is the still picture, unchanged.
+FRAMES = int(os.environ.get("ISYVG_FRAMES") or 0)
+FRAME = int(os.environ.get("ISYVG_FRAME") or 0)
+T = FRAME / FRAMES if FRAMES else 0.0  # 0..1 over one loop
+PHASE = math.tau * T
+SW = 1 if FRAMES else 0  # motion switch: 0 keeps the still identical
 
 K = 0.5523  # cubic Bezier circle constant
 W, H = 640, 400
@@ -141,6 +150,7 @@ for i, (y0, col) in enumerate(bands):
 # soft clouds
 op("LAYER nubes")
 for i, (cx, cy, rx) in enumerate([(120, 120, 70), (300, 90, 90), (560, 150, 60), (60, 205, 50)]):
+    cx = clamp(cx + SW * 12 * math.sin(PHASE + i), rx + 2, W - rx - 2)  # drift, stay on canvas
     style("clear", 0.5, "cloud")
     ellipse(cx, cy, rx, rx * 0.22, f"nube_{i}")
     style("clear", 0.5, "cloud_lt")
@@ -160,7 +170,8 @@ for i, (x, y) in enumerate([(170, 112), (420, 104)]):
 op("LAYER sol")
 for i, (rr, col) in enumerate(((120, "halo_out"), (84, "halo_mid"), (56, "halo_in"))):
     style("clear", 0.5, col)
-    ellipse(430, 236, rr, rr * 0.9, f"halo_{i}")
+    pulse = 1 + SW * 0.04 * math.sin(PHASE)
+    ellipse(430, 236, rr * pulse, rr * 0.9 * pulse, f"halo_{i}")
 style("sun", 0.5, "sun")
 ellipse(430, 236, 34, 33, "sol")
 
@@ -185,7 +196,7 @@ for i in range(9):
     shape(f"reflejo_{i}", (430 - half, y), ("LINE", 430 + half * 0.6, y), close=False)
 for i in range(16):
     y = HORIZON + 6 + i * 6
-    x0 = rng.uniform(40, 560)
+    x0 = rng.uniform(40, 560) + SW * 6 * math.sin(PHASE + i * 0.5)
     style("#e7b08a", 1.0, "none", cap="round")
     shape(f"ondulo_{i}", (x0, y), ("LINE", x0 + rng.uniform(14, 40), y), close=False)
 
@@ -291,17 +302,26 @@ petal_shape("clip_flor", cx + 22, top + 22, 5, 0.4, "petal_dk")
 # lantern beside her
 op("LAYER farol")
 style("ink", 1.4, "lantern")
-ellipse(cx + 96, top + 120, 12, 15, "farol")
+flick = 1 + SW * 0.08 * math.sin(3 * PHASE)
+ellipse(cx + 96, top + 120, 12 * flick, 15 * flick, "farol")
 style("ink", 1.2, "trunk")
 shape("farol_asa", (cx + 96, top + 105), ("LINE", cx + 96, top + 95), close=False)
 
 # ------------------------------------------------------- petals
 op("LAYER petalos")
+rng_motion = random.Random(7)  # separate stream: the still stays the same
 for i in range(46):
     x = rng.uniform(20, W - 20)
     y = rng.uniform(40, H - 40)
     size = rng.uniform(2.6, 4.6)
     col = rng.choice(["petal", "petal_dk", "tree_light"])
+    # motion: each petal falls 1 or 2 full cycles per loop and sways
+    cycles = rng_motion.choice([1, 2])
+    sway = rng_motion.uniform(3, 8)
+    ph = rng_motion.uniform(0, math.tau)
+    span = H - 80
+    y = 40 + (y - 40 + T * cycles * span) % span
+    x = x + SW * sway * math.sin(PHASE + ph)
     petal_shape(f"petalo_{i}", x, y, size, rng.uniform(0, math.tau), col)
 
 # ------------------------------------------------------- finishing
@@ -313,5 +333,11 @@ for i, (x, y) in enumerate([(40, 60), (600, 40), (530, 370), (180, 360)]):
 
 op("SAVE paisaje.svg")
 
-Path(__file__).with_name("paisaje.isyvg").write_text("\n".join(out) + "\n", encoding="utf-8")
+if FRAMES:
+    frames_dir = Path(__file__).with_name("frames")
+    frames_dir.mkdir(exist_ok=True)
+    target = frames_dir / f"frame_{FRAME:02d}.isyvg"
+else:
+    target = Path(__file__).with_name("paisaje.isyvg")
+target.write_text("\n".join(out) + "\n", encoding="utf-8")
 print(f"wrote paisaje.isyvg ({len(out)} lines)")

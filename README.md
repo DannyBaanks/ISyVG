@@ -24,6 +24,12 @@ Los dos dibujos se generan con un script de Python que solo escribe texto ISyVG;
 
 Los tiempos no quedaron registrados: no hay cronómetro en las sesiones, así que no los inventé. Los commits sí dicen cuándo se cerró cada uno: `366627b` (chica anime, 2026-12-11 16:14) y `b8dc4eb` (paisaje, 16:18).
 
+### Animación: el atardecer en bucle
+
+`examples/paisaje_anim.sh` genera 24 programas `examples/frames/frame_NN.isyvg` a partir de `paisaje_gen.py` (con `ISYVG_FRAMES`/`ISYVG_FRAME`) y los renderiza con `isyvg run`. Lo único que añade el script es unir los PNG en un GIF con ImageMagick. Se mueven las nubes, el resplandor del sol, los pétalos (caen y se mecen), las ondas del lago y el farol. El bucle es continuo: el frame 24 vuelve al 0.
+
+<p align="center"><img src="docs/paisaje_anim.gif" width="480" alt="Animación en bucle del atardecer con sakura, dibujada solo con ISyVG"></p>
+
 Los colores transparentes se pintan como sólidos en el preview porque el rasterizador de ImageMagick (MSVG) ignora la opacidad; el SVG sí la conserva.
 
 ## Uso rápido
