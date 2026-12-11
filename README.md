@@ -71,7 +71,10 @@ Cualquier fallo aborta todo y no se emite nada: `DENY <CÓDIGO> line <n>: <detal
 - **G5** SVG válido con IDs únicos.
 - **G7** adaptador de FLOW con `tests/fixtures/vortex.trace.json`, copiado byte a byte de FLOW (SHA-256 en `SHA256SUMS.txt`).
 
-No hechos todavía: G6 (comparar el rasterizado con `flow paint`) y G8 (que FlowSight lea el PNG rasterizado).
+`tests/test_gates_external.py` (se saltan solos si faltan `../FLOW`, `../FlowSight` o ImageMagick; rutas configurables con `ISYVG_FLOW_REPO` e `ISYVG_FLOWSIGHT_REPO`):
+
+- **G6** paridad con `flow paint`. Rasterizando con ImageMagick (MSVG, `+antialias`), las rectas horizontales, verticales y a 45° son idénticas píxel a píxel a las de Bresenham. En otras pendientes, el raster de ISyVG contiene todos los píxeles de Bresenham y además los que cubre el grosor geométrico. Hecho medido: el renderer MSVG de ImageMagick 6.9.12 pone el centro del píxel en coordenadas enteras, no en .5 como supone el estándar SVG, así que con otro rasterizador puede hacer falta un desfase de 0.5.
+- **G8** percepción: FlowSight indexa el PNG rasterizado y encuentra cada trazo dentro de su `control_bbox` (crecida medio grosor, IoU ≥ 0.9).
 
 ## Origen
 

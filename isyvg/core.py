@@ -391,7 +391,7 @@ def run(source: str) -> Result:
             redo.clear()
         trace.append(_trace_entry(seq, op, st))
     if st.pending_id is not None:
-        raise Deny("UNUSED_ID", ops[-1].line, f"ID {st.pending_id} never got a path")
+        raise Deny("UNUSED_ID", ops[-1].line, f"ID {st.pending_id} never got a path (ID names the OPEN path or the next one: put it before CLOSE / PEN up)")
     return Result(state=st, trace=trace, save=save)
 
 
