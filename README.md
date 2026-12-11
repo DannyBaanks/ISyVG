@@ -10,6 +10,10 @@ Hereda el contrato del pincel raster de FLOW (`FLOW/flow/paint/painter.py`): si 
 
 `examples/anime.isyvg`: 71 trazos, cada uno una orden de la pluma (lo genera `examples/anime_gen.py`, que solo escribe texto ISyVG).
 
+<p align="center"><img src="docs/paisaje.png" width="480" alt="Atardecer con sakura, montañas, lago y una chica sentada, dibujado solo con órdenes ISyVG"></p>
+
+`examples/paisaje.isyvg`: escena de 640x400 con unos 1065 trazos en capas (cielo, sol con halos, tres cordilleras, lago con reflejos, sakura, pétalos y la chica). Lo genera `examples/paisaje_gen.py`. Los colores transparentes se pintan como sólidos porque el rasterizador de ImageMagick (MSVG) ignora la opacidad: el SVG sí la conserva.
+
 ## Uso rápido
 
 ```bash
