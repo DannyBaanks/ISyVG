@@ -76,3 +76,7 @@ No hechos todavía: G6 (comparar el rasterizado con `flow paint`) y G8 (que Flow
 ## Origen
 
 Diseño y matriz de reutilización: `ISyCo/docs/audits/ISYVG_REUSE_AUDIT_20261211.md`.
+
+## Licencia
+
+MIT. Ver `LICENSE`.
