@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160" viewBox="0 0 200 160">
+<rect id="background" x="0" y="0" width="200" height="160" fill="#f7f3ea"/>
+<g id="layer-base"/>
+<g id="layer-suelo">
+<path id="suelo" d="M 10 140 L 190 140" fill="none" stroke="#6b4f2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="layer-casa">
+<path id="p2" d="M 50 140 L 50 80 L 150 80 L 150 140 Z" fill="#d9c7a7" stroke="#2b2b2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="techo" d="M 40 85 L 100 35 L 160 85" fill="none" stroke="#a33b20" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="layer-cielo">
+<path id="sol" d="M 170 20 C 190 20 190 50 170 50 C 150 50 150 20 170 20" fill="none" stroke="#e8a33a" stroke-opacity="0.502" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

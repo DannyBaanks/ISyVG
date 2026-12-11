@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect id="background" x="0" y="0" width="512" height="512" fill="#0b0d12"/>
+<g id="layer-base">
+<path id="particle-0" d="M 236 236 L 236.557 235.437 L 237.63 234.382 L 239.197 232.916 L 241.247 231.121" fill="none" stroke="#d93636" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-1" d="M 260 236 L 260.767 236.149 L 262.218 236.463 L 264.27 236.983 L 266.84 237.774 L 269.82 238.894 L 273.106 240.404" fill="none" stroke="#3666d9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-2" d="M 276 236 L 276.532 236.587 L 277.533 237.709 L 278.937 239.33 L 280.668 241.43" fill="none" stroke="#95d936" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-3" d="M 236 260 L 235.845 259.23 L 235.58 257.76 L 235.272 255.65 L 235.006 252.954 L 234.873 249.748 L 234.977 246.104" fill="none" stroke="#d936c4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-4" d="M 284 260 L 283.885 260.783 L 283.646 262.266 L 283.25 264.374" fill="none" stroke="#36d9be" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-5" d="M 236 276 L 235.407 275.462 L 234.287 274.432 L 232.703 272.947 L 230.708 271.045 L 228.412 268.719 L 225.972 265.936 L 223.517 262.677" fill="none" stroke="#d98e36" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-6" d="M 276 276 L 275.437 276.557 L 274.352 277.599 L 272.768 279.049 L 270.696 280.822" fill="none" stroke="#5f36d9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="particle-7" d="M 260 284 L 259.214 284.108 L 257.718 284.292 L 255.578 284.501 L 252.852 284.675 L 249.61 284.742 L 245.914 284.626" fill="none" stroke="#3dd936" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

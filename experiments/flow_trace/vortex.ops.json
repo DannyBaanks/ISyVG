@@ -1,0 +1,1215 @@
+[
+ {
+  "seq": 0,
+  "line": 5,
+  "op": "CANVAS",
+  "args": [
+   "512",
+   "512",
+   "#0b0d12"
+  ],
+  "cursor": [
+   0.0,
+   0.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 1,
+  "line": 6,
+  "op": "WIDTH",
+  "args": [
+   "1.5"
+  ],
+  "cursor": [
+   0.0,
+   0.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 2,
+  "line": 7,
+  "op": "CAP",
+  "args": [
+   "round"
+  ],
+  "cursor": [
+   0.0,
+   0.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 3,
+  "line": 8,
+  "op": "JOIN",
+  "args": [
+   "round"
+  ],
+  "cursor": [
+   0.0,
+   0.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 4,
+  "line": 9,
+  "op": "COLOR",
+  "args": [
+   "particle_0",
+   "#d93636"
+  ],
+  "cursor": [
+   0.0,
+   0.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 5,
+  "line": 10,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   0.0,
+   0.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 6,
+  "line": 11,
+  "op": "MOVE",
+  "args": [
+   "236",
+   "236"
+  ],
+  "cursor": [
+   236.0,
+   236.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 7,
+  "line": 12,
+  "op": "ID",
+  "args": [
+   "particle-0"
+  ],
+  "cursor": [
+   236.0,
+   236.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 0
+ },
+ {
+  "seq": 8,
+  "line": 13,
+  "op": "LINE",
+  "args": [
+   "236.557",
+   "235.437"
+  ],
+  "cursor": [
+   236.557,
+   235.437
+  ],
+  "pen": "up",
+  "path": "particle-0",
+  "paths": 1
+ },
+ {
+  "seq": 9,
+  "line": 14,
+  "op": "LINE",
+  "args": [
+   "237.63",
+   "234.382"
+  ],
+  "cursor": [
+   237.63,
+   234.382
+  ],
+  "pen": "up",
+  "path": "particle-0",
+  "paths": 1
+ },
+ {
+  "seq": 10,
+  "line": 15,
+  "op": "LINE",
+  "args": [
+   "239.197",
+   "232.916"
+  ],
+  "cursor": [
+   239.197,
+   232.916
+  ],
+  "pen": "up",
+  "path": "particle-0",
+  "paths": 1
+ },
+ {
+  "seq": 11,
+  "line": 16,
+  "op": "LINE",
+  "args": [
+   "241.247",
+   "231.121"
+  ],
+  "cursor": [
+   241.247,
+   231.121
+  ],
+  "pen": "up",
+  "path": "particle-0",
+  "paths": 1
+ },
+ {
+  "seq": 12,
+  "line": 17,
+  "op": "COLOR",
+  "args": [
+   "particle_1",
+   "#3666d9"
+  ],
+  "cursor": [
+   241.247,
+   231.121
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 1
+ },
+ {
+  "seq": 13,
+  "line": 18,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   241.247,
+   231.121
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 1
+ },
+ {
+  "seq": 14,
+  "line": 19,
+  "op": "MOVE",
+  "args": [
+   "260",
+   "236"
+  ],
+  "cursor": [
+   260.0,
+   236.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 1
+ },
+ {
+  "seq": 15,
+  "line": 20,
+  "op": "ID",
+  "args": [
+   "particle-1"
+  ],
+  "cursor": [
+   260.0,
+   236.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 1
+ },
+ {
+  "seq": 16,
+  "line": 21,
+  "op": "LINE",
+  "args": [
+   "260.767",
+   "236.149"
+  ],
+  "cursor": [
+   260.767,
+   236.149
+  ],
+  "pen": "up",
+  "path": "particle-1",
+  "paths": 2
+ },
+ {
+  "seq": 17,
+  "line": 22,
+  "op": "LINE",
+  "args": [
+   "262.218",
+   "236.463"
+  ],
+  "cursor": [
+   262.218,
+   236.463
+  ],
+  "pen": "up",
+  "path": "particle-1",
+  "paths": 2
+ },
+ {
+  "seq": 18,
+  "line": 23,
+  "op": "LINE",
+  "args": [
+   "264.27",
+   "236.983"
+  ],
+  "cursor": [
+   264.27,
+   236.983
+  ],
+  "pen": "up",
+  "path": "particle-1",
+  "paths": 2
+ },
+ {
+  "seq": 19,
+  "line": 24,
+  "op": "LINE",
+  "args": [
+   "266.84",
+   "237.774"
+  ],
+  "cursor": [
+   266.84,
+   237.774
+  ],
+  "pen": "up",
+  "path": "particle-1",
+  "paths": 2
+ },
+ {
+  "seq": 20,
+  "line": 25,
+  "op": "LINE",
+  "args": [
+   "269.82",
+   "238.894"
+  ],
+  "cursor": [
+   269.82,
+   238.894
+  ],
+  "pen": "up",
+  "path": "particle-1",
+  "paths": 2
+ },
+ {
+  "seq": 21,
+  "line": 26,
+  "op": "LINE",
+  "args": [
+   "273.106",
+   "240.404"
+  ],
+  "cursor": [
+   273.106,
+   240.404
+  ],
+  "pen": "up",
+  "path": "particle-1",
+  "paths": 2
+ },
+ {
+  "seq": 22,
+  "line": 27,
+  "op": "COLOR",
+  "args": [
+   "particle_2",
+   "#95d936"
+  ],
+  "cursor": [
+   273.106,
+   240.404
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 2
+ },
+ {
+  "seq": 23,
+  "line": 28,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   273.106,
+   240.404
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 2
+ },
+ {
+  "seq": 24,
+  "line": 29,
+  "op": "MOVE",
+  "args": [
+   "276",
+   "236"
+  ],
+  "cursor": [
+   276.0,
+   236.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 2
+ },
+ {
+  "seq": 25,
+  "line": 30,
+  "op": "ID",
+  "args": [
+   "particle-2"
+  ],
+  "cursor": [
+   276.0,
+   236.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 2
+ },
+ {
+  "seq": 26,
+  "line": 31,
+  "op": "LINE",
+  "args": [
+   "276.532",
+   "236.587"
+  ],
+  "cursor": [
+   276.532,
+   236.587
+  ],
+  "pen": "up",
+  "path": "particle-2",
+  "paths": 3
+ },
+ {
+  "seq": 27,
+  "line": 32,
+  "op": "LINE",
+  "args": [
+   "277.533",
+   "237.709"
+  ],
+  "cursor": [
+   277.533,
+   237.709
+  ],
+  "pen": "up",
+  "path": "particle-2",
+  "paths": 3
+ },
+ {
+  "seq": 28,
+  "line": 33,
+  "op": "LINE",
+  "args": [
+   "278.937",
+   "239.33"
+  ],
+  "cursor": [
+   278.937,
+   239.33
+  ],
+  "pen": "up",
+  "path": "particle-2",
+  "paths": 3
+ },
+ {
+  "seq": 29,
+  "line": 34,
+  "op": "LINE",
+  "args": [
+   "280.668",
+   "241.43"
+  ],
+  "cursor": [
+   280.668,
+   241.43
+  ],
+  "pen": "up",
+  "path": "particle-2",
+  "paths": 3
+ },
+ {
+  "seq": 30,
+  "line": 35,
+  "op": "COLOR",
+  "args": [
+   "particle_3",
+   "#d936c4"
+  ],
+  "cursor": [
+   280.668,
+   241.43
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 3
+ },
+ {
+  "seq": 31,
+  "line": 36,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   280.668,
+   241.43
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 3
+ },
+ {
+  "seq": 32,
+  "line": 37,
+  "op": "MOVE",
+  "args": [
+   "236",
+   "260"
+  ],
+  "cursor": [
+   236.0,
+   260.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 3
+ },
+ {
+  "seq": 33,
+  "line": 38,
+  "op": "ID",
+  "args": [
+   "particle-3"
+  ],
+  "cursor": [
+   236.0,
+   260.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 3
+ },
+ {
+  "seq": 34,
+  "line": 39,
+  "op": "LINE",
+  "args": [
+   "235.845",
+   "259.23"
+  ],
+  "cursor": [
+   235.845,
+   259.23
+  ],
+  "pen": "up",
+  "path": "particle-3",
+  "paths": 4
+ },
+ {
+  "seq": 35,
+  "line": 40,
+  "op": "LINE",
+  "args": [
+   "235.58",
+   "257.76"
+  ],
+  "cursor": [
+   235.58,
+   257.76
+  ],
+  "pen": "up",
+  "path": "particle-3",
+  "paths": 4
+ },
+ {
+  "seq": 36,
+  "line": 41,
+  "op": "LINE",
+  "args": [
+   "235.272",
+   "255.65"
+  ],
+  "cursor": [
+   235.272,
+   255.65
+  ],
+  "pen": "up",
+  "path": "particle-3",
+  "paths": 4
+ },
+ {
+  "seq": 37,
+  "line": 42,
+  "op": "LINE",
+  "args": [
+   "235.006",
+   "252.954"
+  ],
+  "cursor": [
+   235.006,
+   252.954
+  ],
+  "pen": "up",
+  "path": "particle-3",
+  "paths": 4
+ },
+ {
+  "seq": 38,
+  "line": 43,
+  "op": "LINE",
+  "args": [
+   "234.873",
+   "249.748"
+  ],
+  "cursor": [
+   234.873,
+   249.748
+  ],
+  "pen": "up",
+  "path": "particle-3",
+  "paths": 4
+ },
+ {
+  "seq": 39,
+  "line": 44,
+  "op": "LINE",
+  "args": [
+   "234.977",
+   "246.104"
+  ],
+  "cursor": [
+   234.977,
+   246.104
+  ],
+  "pen": "up",
+  "path": "particle-3",
+  "paths": 4
+ },
+ {
+  "seq": 40,
+  "line": 45,
+  "op": "COLOR",
+  "args": [
+   "particle_4",
+   "#36d9be"
+  ],
+  "cursor": [
+   234.977,
+   246.104
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 4
+ },
+ {
+  "seq": 41,
+  "line": 46,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   234.977,
+   246.104
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 4
+ },
+ {
+  "seq": 42,
+  "line": 47,
+  "op": "MOVE",
+  "args": [
+   "284",
+   "260"
+  ],
+  "cursor": [
+   284.0,
+   260.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 4
+ },
+ {
+  "seq": 43,
+  "line": 48,
+  "op": "ID",
+  "args": [
+   "particle-4"
+  ],
+  "cursor": [
+   284.0,
+   260.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 4
+ },
+ {
+  "seq": 44,
+  "line": 49,
+  "op": "LINE",
+  "args": [
+   "283.885",
+   "260.783"
+  ],
+  "cursor": [
+   283.885,
+   260.783
+  ],
+  "pen": "up",
+  "path": "particle-4",
+  "paths": 5
+ },
+ {
+  "seq": 45,
+  "line": 50,
+  "op": "LINE",
+  "args": [
+   "283.646",
+   "262.266"
+  ],
+  "cursor": [
+   283.646,
+   262.266
+  ],
+  "pen": "up",
+  "path": "particle-4",
+  "paths": 5
+ },
+ {
+  "seq": 46,
+  "line": 51,
+  "op": "LINE",
+  "args": [
+   "283.25",
+   "264.374"
+  ],
+  "cursor": [
+   283.25,
+   264.374
+  ],
+  "pen": "up",
+  "path": "particle-4",
+  "paths": 5
+ },
+ {
+  "seq": 47,
+  "line": 52,
+  "op": "COLOR",
+  "args": [
+   "particle_5",
+   "#d98e36"
+  ],
+  "cursor": [
+   283.25,
+   264.374
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 5
+ },
+ {
+  "seq": 48,
+  "line": 53,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   283.25,
+   264.374
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 5
+ },
+ {
+  "seq": 49,
+  "line": 54,
+  "op": "MOVE",
+  "args": [
+   "236",
+   "276"
+  ],
+  "cursor": [
+   236.0,
+   276.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 5
+ },
+ {
+  "seq": 50,
+  "line": 55,
+  "op": "ID",
+  "args": [
+   "particle-5"
+  ],
+  "cursor": [
+   236.0,
+   276.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 5
+ },
+ {
+  "seq": 51,
+  "line": 56,
+  "op": "LINE",
+  "args": [
+   "235.407",
+   "275.462"
+  ],
+  "cursor": [
+   235.407,
+   275.462
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 52,
+  "line": 57,
+  "op": "LINE",
+  "args": [
+   "234.287",
+   "274.432"
+  ],
+  "cursor": [
+   234.287,
+   274.432
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 53,
+  "line": 58,
+  "op": "LINE",
+  "args": [
+   "232.703",
+   "272.947"
+  ],
+  "cursor": [
+   232.703,
+   272.947
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 54,
+  "line": 59,
+  "op": "LINE",
+  "args": [
+   "230.708",
+   "271.045"
+  ],
+  "cursor": [
+   230.708,
+   271.045
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 55,
+  "line": 60,
+  "op": "LINE",
+  "args": [
+   "228.412",
+   "268.719"
+  ],
+  "cursor": [
+   228.412,
+   268.719
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 56,
+  "line": 61,
+  "op": "LINE",
+  "args": [
+   "225.972",
+   "265.936"
+  ],
+  "cursor": [
+   225.972,
+   265.936
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 57,
+  "line": 62,
+  "op": "LINE",
+  "args": [
+   "223.517",
+   "262.677"
+  ],
+  "cursor": [
+   223.517,
+   262.677
+  ],
+  "pen": "up",
+  "path": "particle-5",
+  "paths": 6
+ },
+ {
+  "seq": 58,
+  "line": 63,
+  "op": "COLOR",
+  "args": [
+   "particle_6",
+   "#5f36d9"
+  ],
+  "cursor": [
+   223.517,
+   262.677
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 6
+ },
+ {
+  "seq": 59,
+  "line": 64,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   223.517,
+   262.677
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 6
+ },
+ {
+  "seq": 60,
+  "line": 65,
+  "op": "MOVE",
+  "args": [
+   "276",
+   "276"
+  ],
+  "cursor": [
+   276.0,
+   276.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 6
+ },
+ {
+  "seq": 61,
+  "line": 66,
+  "op": "ID",
+  "args": [
+   "particle-6"
+  ],
+  "cursor": [
+   276.0,
+   276.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 6
+ },
+ {
+  "seq": 62,
+  "line": 67,
+  "op": "LINE",
+  "args": [
+   "275.437",
+   "276.557"
+  ],
+  "cursor": [
+   275.437,
+   276.557
+  ],
+  "pen": "up",
+  "path": "particle-6",
+  "paths": 7
+ },
+ {
+  "seq": 63,
+  "line": 68,
+  "op": "LINE",
+  "args": [
+   "274.352",
+   "277.599"
+  ],
+  "cursor": [
+   274.352,
+   277.599
+  ],
+  "pen": "up",
+  "path": "particle-6",
+  "paths": 7
+ },
+ {
+  "seq": 64,
+  "line": 69,
+  "op": "LINE",
+  "args": [
+   "272.768",
+   "279.049"
+  ],
+  "cursor": [
+   272.768,
+   279.049
+  ],
+  "pen": "up",
+  "path": "particle-6",
+  "paths": 7
+ },
+ {
+  "seq": 65,
+  "line": 70,
+  "op": "LINE",
+  "args": [
+   "270.696",
+   "280.822"
+  ],
+  "cursor": [
+   270.696,
+   280.822
+  ],
+  "pen": "up",
+  "path": "particle-6",
+  "paths": 7
+ },
+ {
+  "seq": 66,
+  "line": 71,
+  "op": "COLOR",
+  "args": [
+   "particle_7",
+   "#3dd936"
+  ],
+  "cursor": [
+   270.696,
+   280.822
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 7
+ },
+ {
+  "seq": 67,
+  "line": 72,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   270.696,
+   280.822
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 7
+ },
+ {
+  "seq": 68,
+  "line": 73,
+  "op": "MOVE",
+  "args": [
+   "260",
+   "284"
+  ],
+  "cursor": [
+   260.0,
+   284.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 7
+ },
+ {
+  "seq": 69,
+  "line": 74,
+  "op": "ID",
+  "args": [
+   "particle-7"
+  ],
+  "cursor": [
+   260.0,
+   284.0
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 7
+ },
+ {
+  "seq": 70,
+  "line": 75,
+  "op": "LINE",
+  "args": [
+   "259.214",
+   "284.108"
+  ],
+  "cursor": [
+   259.214,
+   284.108
+  ],
+  "pen": "up",
+  "path": "particle-7",
+  "paths": 8
+ },
+ {
+  "seq": 71,
+  "line": 76,
+  "op": "LINE",
+  "args": [
+   "257.718",
+   "284.292"
+  ],
+  "cursor": [
+   257.718,
+   284.292
+  ],
+  "pen": "up",
+  "path": "particle-7",
+  "paths": 8
+ },
+ {
+  "seq": 72,
+  "line": 77,
+  "op": "LINE",
+  "args": [
+   "255.578",
+   "284.501"
+  ],
+  "cursor": [
+   255.578,
+   284.501
+  ],
+  "pen": "up",
+  "path": "particle-7",
+  "paths": 8
+ },
+ {
+  "seq": 73,
+  "line": 78,
+  "op": "LINE",
+  "args": [
+   "252.852",
+   "284.675"
+  ],
+  "cursor": [
+   252.852,
+   284.675
+  ],
+  "pen": "up",
+  "path": "particle-7",
+  "paths": 8
+ },
+ {
+  "seq": 74,
+  "line": 79,
+  "op": "LINE",
+  "args": [
+   "249.61",
+   "284.742"
+  ],
+  "cursor": [
+   249.61,
+   284.742
+  ],
+  "pen": "up",
+  "path": "particle-7",
+  "paths": 8
+ },
+ {
+  "seq": 75,
+  "line": 80,
+  "op": "LINE",
+  "args": [
+   "245.914",
+   "284.626"
+  ],
+  "cursor": [
+   245.914,
+   284.626
+  ],
+  "pen": "up",
+  "path": "particle-7",
+  "paths": 8
+ },
+ {
+  "seq": 76,
+  "line": 81,
+  "op": "PEN",
+  "args": [
+   "up"
+  ],
+  "cursor": [
+   245.914,
+   284.626
+  ],
+  "pen": "up",
+  "path": null,
+  "paths": 8
+ }
+]
