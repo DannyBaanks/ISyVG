@@ -6,13 +6,25 @@ Funciona como una pizarra mágica: el modelo (o una persona) conoce el tamaño d
 
 Hereda el contrato del pincel raster de FLOW (`FLOW/flow/paint/painter.py`): si algo falla, se rechaza el programa entero sin escribir nada, y el mismo programa produce siempre los mismos bytes.
 
-<p align="center"><img src="docs/anime.png" width="300" alt="Chica anime dibujada solo con órdenes ISyVG"></p>
+## Ejemplos
 
-`examples/anime.isyvg`: 71 trazos, cada uno una orden de la pluma (lo genera `examples/anime_gen.py`, que solo escribe texto ISyVG).
+Los dos dibujos se generan con un script de Python que solo escribe texto ISyVG; el motor hace todo el trazado y el SVG sale determinista.
 
-<p align="center"><img src="docs/paisaje.png" width="480" alt="Atardecer con sakura, montañas, lago y una chica sentada, dibujado solo con órdenes ISyVG"></p>
+<table>
+<tr>
+<td align="center"><img src="docs/anime.png" width="300" alt="Chica anime dibujada solo con órdenes ISyVG"><br><sub><b>Chica anime</b></sub></td>
+<td align="center"><img src="docs/paisaje.png" width="420" alt="Atardecer con sakura, montañas, lago y una chica sentada, dibujado solo con órdenes ISyVG"><br><sub><b>Atardecer con sakura</b></sub></td>
+</tr>
+</table>
 
-`examples/paisaje.isyvg`: escena de 640x400 con unos 1065 trazos en capas (cielo, sol con halos, tres cordilleras, lago con reflejos, sakura, pétalos y la chica). Lo genera `examples/paisaje_gen.py`. Los colores transparentes se pintan como sólidos porque el rasterizador de ImageMagick (MSVG) ignora la opacidad: el SVG sí la conserva.
+| Ejemplo | Programa | Generador | Trazos | Tiempo de creación |
+|---|---|---|---|---|
+| Chica anime | `examples/anime.isyvg` | `examples/anime_gen.py` | 71 | no medido (hecho antes de esta sesión) |
+| Atardecer con sakura | `examples/paisaje.isyvg` | `examples/paisaje_gen.py` | 1065 | no medido |
+
+Los tiempos no quedaron registrados: no hay cronómetro en las sesiones, así que no los inventé. Los commits sí dicen cuándo se cerró cada uno: `366627b` (chica anime, 2026-12-11 16:14) y `b8dc4eb` (paisaje, 16:18).
+
+Los colores transparentes se pintan como sólidos en el preview porque el rasterizador de ImageMagick (MSVG) ignora la opacidad; el SVG sí la conserva.
 
 ## Uso rápido
 
