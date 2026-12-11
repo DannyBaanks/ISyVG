@@ -15,12 +15,16 @@ Los dos dibujos se generan con un script de Python que solo escribe texto ISyVG;
 <td align="center"><img src="docs/anime.png" width="300" alt="Chica anime dibujada solo con órdenes ISyVG"><br><sub><b>Chica anime</b></sub></td>
 <td align="center"><img src="docs/paisaje.png" width="420" alt="Atardecer con sakura, montañas, lago y una chica sentada, dibujado solo con órdenes ISyVG"><br><sub><b>Atardecer con sakura</b></sub></td>
 </tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/paisaje_anim.gif" width="480" alt="Animación en bucle del atardecer con sakura, dibujada solo con ISyVG"><br><sub><b>Atardecer con sakura en animación (24 frames)</b></sub></td>
+</tr>
 </table>
 
 | Ejemplo | Programa | Generador | Trazos | Tiempo de creación |
 |---|---|---|---|---|
 | Chica anime | `examples/anime.isyvg` | `examples/anime_gen.py` | 71 | no medido (hecho antes de esta sesión) |
 | Atardecer con sakura | `examples/paisaje.isyvg` | `examples/paisaje_gen.py` | 1065 | no medido |
+| Atardecer en animación | `examples/frames/frame_00..23.isyvg` | `examples/paisaje_anim.sh` | 24 frames | no medido |
 
 Los tiempos no quedaron registrados: no hay cronómetro en las sesiones, así que no los inventé. Los commits sí dicen cuándo se cerró cada uno: `366627b` (chica anime, 2026-12-11 16:14) y `b8dc4eb` (paisaje, 16:18).
 
