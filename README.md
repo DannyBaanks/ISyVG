@@ -6,6 +6,10 @@ Funciona como una pizarra mágica: el modelo (o una persona) conoce el tamaño d
 
 Hereda el contrato del pincel raster de FLOW (`FLOW/flow/paint/painter.py`): si algo falla, se rechaza el programa entero sin escribir nada, y el mismo programa produce siempre los mismos bytes.
 
+<p align="center"><img src="docs/anime.png" width="300" alt="Chica anime dibujada solo con órdenes ISyVG"></p>
+
+`examples/anime.isyvg`: 71 trazos, cada uno una orden de la pluma (lo genera `examples/anime_gen.py`, que solo escribe texto ISyVG).
+
 ## Uso rápido
 
 ```bash
