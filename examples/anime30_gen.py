@@ -21,6 +21,10 @@ from pathlib import Path
 from isyvg.easing import sample_keys
 from isyvg.grammar import TreeParams, tree_symbol
 from isyvg.scene import Instance, Scene, Symbol, Track, ellipse_shape, polyline_shape
+from isyvg.shapes import pose_shape
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import anime30_character as rig  # noqa: E402  (sibling module: M1 rig)
 
 W, H = 960, 540
 DRAWINGS = 360          # 30 s on twos at 12 drawings/s
@@ -120,13 +124,23 @@ def girl_symbols() -> list[Symbol]:
     blush = ellipse_shape("rubor", 0, -136, 9, 4, stroke="clear", width=0.5, fill="blush")
     mouth = polyline_shape("boca", [(-4, -128), (0, -125), (4, -128)], close=False,
                            stroke="ink", width=1.2, fill="none")
-    # arm drawn around its shoulder pivot (30,-104) so a rotation swings the forearm
-    arm = polyline_shape("brazo", [(30, -104), (50, -92), (56, -64), (48, -58), (40, -80),
-                                   (26, -96)], stroke="ink", width=2.0, fill="skin")
     return [Symbol("cuerpo", [body, shade]), Symbol("cabeza", [head, jaw_shade]),
             Symbol("pelo_atras", [hair_back]), Symbol("flequillo", [fringe, hi]),
             Symbol("ojo_l", [eye_l, glint]), Symbol("ojo_r", [eye_r, glint]),
-            Symbol("rubor", [blush]), Symbol("boca", [mouth]), Symbol("brazo", [arm])]
+            Symbol("rubor", [blush]), Symbol("boca", [mouth]),
+            arm_symbol(0.0), long_hair_symbol(0.0)]
+
+
+def arm_symbol(t: float) -> Symbol:
+    """M1: in-between arm for shot time t (bone-space origin = shoulder)."""
+    return Symbol("brazo", [pose_shape("brazo", rig.arm_loop_at(t), 4,
+                                       stroke="ink", width=2.0, fill="skin")])
+
+
+def long_hair_symbol(t: float) -> Symbol:
+    """M1: flowing back hair for shot time t (origin = neck)."""
+    return Symbol("pelo_largo", [pose_shape("pelo_largo", rig.hair_loop_at(t), 4,
+                                            stroke="ink", width=2.2, fill="hair_sh")])
 
 
 # ---------- tracks -----------------------------------------------------------
@@ -190,12 +204,16 @@ def build() -> Scene:
     cx, cy = 360, 500
     # back-to-front order: hair behind, then body, head, fringe, face, arm in front
     neck, shoulder = (0, -120), (30, -104)
+    sc.add_instance(Instance("pelo_largo", "pelo_largo", "personaje", z=0.9, pivot=(0, 0),
+                             tx=cx + neck[0], ty=cy + neck[1]))
     for nm, sym, piv in [("pelo_atras", "pelo_atras", neck), ("cuerpo", "cuerpo", (0, 0)),
                          ("cabeza", "cabeza", neck), ("flequillo", "flequillo", neck),
                          ("rubor", "rubor", neck), ("ojo_l", "ojo_l", neck),
-                         ("ojo_r", "ojo_r", neck), ("boca", "boca", neck),
-                         ("brazo", "brazo", shoulder)]:
+                         ("ojo_r", "ojo_r", neck), ("boca", "boca", neck)]:
         sc.add_instance(Instance(nm, sym, "personaje", z=0.9, pivot=piv, tx=cx, ty=cy))
+    # the arm symbol is redrawn per drawing by the rig; its origin is the shoulder
+    sc.add_instance(Instance("brazo", "brazo", "personaje", z=0.9, pivot=(0, 0),
+                             tx=cx + shoulder[0], ty=cy + shoulder[1]))
     # extra: breathing scale on the body, head nod
     # petals: 10 seeded, falling and swaying
     rng = random.Random(21)
@@ -215,19 +233,11 @@ def build() -> Scene:
     sc.add_track(Track("nube2", "tx", [(0, 640), (1, 560)]))
     sc.add_track(Track("sol", "scale", sway_keys(0.04, 0.0, 1.0, 24, base=1.0)))
     # girl: hair sway, arm swing, breathing, blinks, head nod
-    sc.add_track(Track("pelo_atras", "rot", sway_keys(4.0, 0.0, 3.0)))
-    sc.add_track(Track("flequillo", "rot", sway_keys(2.0, 0.5, 3.0)))
-    # wave: arm lifts at the shoulder (0.30-0.60), waves 3 times, lowers (0.72)
-    # rot is in DEGREES in scene v0 (math.radians inside _xf)
-    # negative angles swing the forearm up and out, to the right of the head
-    wave = [(0.0, 0.0), (0.30, 0.0), (0.36, -60.0), (0.42, -95.0)]
-    wave += [(0.42 + 0.06 * k, -125.0 if k % 2 else -95.0) for k in range(1, 5)]
-    wave += [(0.72, -95.0), (0.80, 0.0), (1.0, 0.0)]
-    sc.add_track(Track("brazo", "rot", sorted(wave)))
-    # head tilt about the neck: face, fringe, eyes, mouth and blush move together
+    # the wave is the M1 rig (bone angle + shape morph), not a rot track any more.
+    # head tilt about the neck (degrees): crown, face, fringe, eyes, mouth, blush
     tilt = [(0.0, 0.0), (0.18, 0.0), (0.26, 6.0), (0.50, 6.0), (0.58, -4.0),
             (0.78, -4.0), (0.86, 0.0), (1.0, 0.0)]
-    for nm in ("cabeza", "flequillo", "ojo_l", "ojo_r", "boca", "rubor"):
+    for nm in ("pelo_atras", "cabeza", "flequillo", "ojo_l", "ojo_r", "boca", "rubor"):
         sc.add_track(Track(nm, "rot", tilt))
     sc.add_track(Track("cuerpo", "scale", sway_keys(0.012, 0.0, 2.0, 24, base=1.0)))
     sc.add_track(Track("ojo_l", "scale", blink_keys([0.22, 0.61, 0.9])))
@@ -245,9 +255,16 @@ def main(argv: list[str]) -> int:
     first = int(argv[3]) if len(argv) > 3 else 0
     sc = build()
     for f in range(first, first + frames):
-        (out / f"drawing_{f:03d}.isyvg").write_text(sc.frame_program(f, DRAWINGS),
-                                                    encoding="utf-8")
+        (out / f"drawing_{f:03d}.isyvg").write_text(drawing(sc, f), encoding="utf-8")
     return 0
+
+
+def drawing(sc: Scene, f: int) -> str:
+    """Frame by frame: swap in this drawing's in-between silhouettes, then emit."""
+    t = f / DRAWINGS
+    sc.symbols["brazo"] = arm_symbol(t)
+    sc.symbols["pelo_largo"] = long_hair_symbol(t)
+    return sc.frame_program(f, DRAWINGS)
 
 
 if __name__ == "__main__":

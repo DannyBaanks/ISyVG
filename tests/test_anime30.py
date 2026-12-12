@@ -17,11 +17,18 @@ SPEC.loader.exec_module(MOD)
 def test_one_shot_scene_validates_first_and_last():
     sc = MOD.build()
     assert sc.loop is False
-    for f in (0, MOD.DRAWINGS - 1):
-        run(sc.frame_program(f, MOD.DRAWINGS))
+    for f in (0, 140, MOD.DRAWINGS - 1):   # 140 = mid-wave
+        run(MOD.drawing(sc, f))
 
 
 def test_drawings_are_deterministic():
-    a = MOD.build().frame_program(120, MOD.DRAWINGS)
-    b = MOD.build().frame_program(120, MOD.DRAWINGS)
+    a = MOD.drawing(MOD.build(), 120)
+    b = MOD.drawing(MOD.build(), 120)
     assert a == b
+
+
+def test_every_drawing_passes_core():
+    """All 360 drawings stay inside the canvas and pass the core (no OUT_OF_CANVAS)."""
+    sc = MOD.build()
+    for f in range(MOD.DRAWINGS):
+        run(MOD.drawing(sc, f))
