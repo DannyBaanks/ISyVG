@@ -93,3 +93,16 @@ def test_g5_bounded_and_finite(seed):
         for x, y in pts:
             assert math.isfinite(x) and math.isfinite(y)
             assert abs(x) <= bound and abs(y) <= bound
+
+
+def test_g1_demo_scene_reproducible():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "grammar_demo", Path(__file__).resolve().parents[1] / "examples" / "grammar_demo.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    a = mod.build().frame_program(0, 1)
+    b = mod.build().frame_program(0, 1)
+    assert a == b
+    run(a)
