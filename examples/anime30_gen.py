@@ -22,6 +22,7 @@ import random
 import sys
 from pathlib import Path
 
+from isyvg.brush import taper_stroke
 from isyvg.easing import sample_keys
 from isyvg.grammar import TreeParams, tree_symbol
 from isyvg.scene import Instance, Scene, Symbol, Track, ellipse_shape, polyline_shape
@@ -66,6 +67,16 @@ def setup_at(f: int) -> str:
 
 # ---------- character: drawn parts (lw scales line weight per set-up) --------
 
+def taper_shape(sid: str, pts, w0: float, w1: float, fill: str = "ink"):
+    """Variable-width ink line: brush.taper_stroke's polygon as a filled Shape."""
+    poly = []
+    for line in taper_stroke(pts, w0, w1):
+        op, *v = line.split()
+        if op in ("MOVE", "LINE"):
+            poly.append((float(v[0]), float(v[1])))
+    return polyline_shape(sid, poly, close=True, stroke="clear", width=0.5, fill=fill)
+
+
 def petal_symbol() -> Symbol:
     return Symbol("petalo", [ellipse_shape("p", 0, 0, 6, 4, stroke="clear", width=0.5,
                                            fill="petal")])
@@ -89,8 +100,7 @@ def girl_symbols(lw: float) -> list[Symbol]:
     dress_sh = pose_shape("vestido_s", [(-16, -106), (-30, -100), (-30, -64), (-47, -30),
                                         (-28, -24), (-20, -60)], 4, stroke="clear", width=0.5,
                           fill="dress_sh")
-    fold = polyline_shape("pliegue", [(-6, -72), (-9, -46), (-12, -24)], close=False,
-                          stroke="ink", width=1.2 * lw, fill="none")
+    fold = taper_shape("pliegue", [(-6, -72), (-9, -46), (-12, -24)], 1.8 * lw, 0.4 * lw)
     collar = pose_shape("cuello_marinero", [(-22, -112), (0, -115), (22, -112), (12, -100),
                                             (0, -92), (-12, -100)], 3, fill="eye_hi", **ink)
     face = pose_shape("cara", [(0, -200), (28, -196), (40, -172), (38, -146), (26, -124),
@@ -110,6 +120,11 @@ def girl_symbols(lw: float) -> list[Symbol]:
                             stroke="ink", width=2.0 * lw, fill="hair")
     hi = pose_shape("pelo_hi", [(-26, -200), (-8, -208), (12, -207), (28, -200), (12, -203),
                                 (-8, -204)], 3, stroke="clear", width=0.5, fill="hair_hi")
+    # strand lines: thick at the root, fading to a point (pen pressure)
+    strands = [taper_shape(f"mechon{i}", pts, 2.4 * lw, 0.3 * lw) for i, pts in enumerate([
+        [(-30, -196), (-40, -170), (-46, -140)],
+        [(30, -196), (42, -168), (48, -134)],
+        [(-8, -214), (-22, -206), (-34, -194)]])]
     nose = polyline_shape("nariz", [(1, -141), (-1, -137)], close=False, stroke="skin_sh",
                           width=1.6 * lw, fill="none")
     blush = [ellipse_shape("rubor_l", -22, -136, 7, 3.2, stroke="clear", width=0.5,
@@ -118,7 +133,7 @@ def girl_symbols(lw: float) -> list[Symbol]:
                            fill="blush")]
     return [Symbol("cuerpo", legs + [neck, dress, dress_sh, fold, collar]),
             Symbol("cabeza", [face, face_sh, nose]),
-            Symbol("pelo_atras", [hair_back]), Symbol("flequillo", [fringe, hi]),
+            Symbol("pelo_atras", [hair_back] + strands), Symbol("flequillo", [fringe, hi]),
             eye_symbol("ojo_l", -14, "open", lw), eye_symbol("ojo_r", 14, "open", lw),
             Symbol("rubor", blush), mouth_symbol("rest", lw),
             arm_symbol(0.0, lw), long_hair_symbol(0.0, lw)]
@@ -132,9 +147,9 @@ def eye_symbol(name: str, cx: float, state: str, lw: float = 1.0) -> Symbol:
     cy = -150
     out = -1.0 if cx < 0 else 1.0       # outer corner side of this eye
     # upper lash hugs the eye top and drops toward the OUTER corner (soft, not a frown)
-    lash = polyline_shape(f"{name}_pest", [(cx - 6 * out, cy - 8), (cx, cy - 10),
-                                           (cx + 9 * out, cy - 5)],
-                          close=False, stroke="ink", width=2.6 * lw, fill="none")
+    # tapered: thin at the inner corner, heavy at the outer corner (classic anime lash)
+    lash = taper_shape(f"{name}_pest", [(cx - 6 * out, cy - 8), (cx, cy - 10),
+                                        (cx + 9 * out, cy - 5)], 1.0 * lw, 3.6 * lw)
     if state == "open":
         return Symbol(name, [ellipse_shape(name, cx, cy, 6.5, 9, stroke="ink", width=1.0 * lw,
                                            fill="eye"),
@@ -158,9 +173,8 @@ def eye_symbol(name: str, cx: float, state: str, lw: float = 1.0) -> Symbol:
 
 def mouth_symbol(state: str, lw: float = 1.0) -> Symbol:
     if state == "rest":
-        return Symbol("boca", [polyline_shape("boca", [(-4, -126), (0, -123), (4, -126)],
-                                              close=False, stroke="ink", width=1.4 * lw,
-                                              fill="none")])
+        return Symbol("boca", [taper_shape("boca", [(-4, -126), (0, -123), (4, -126)],
+                                           0.6 * lw, 1.6 * lw)])
     if state == "smile":
         return Symbol("boca", [pose_shape("boca", [(-7, -128), (7, -128), (4, -121),
                                                     (0, -119), (-4, -121)], 3,
