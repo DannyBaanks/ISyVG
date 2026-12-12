@@ -101,34 +101,107 @@ def petal_symbol() -> Symbol:
 # ---------- character rig: separate instances, rotated about pivots --------
 
 def girl_symbols() -> list[Symbol]:
-    body = polyline_shape("cuerpo", [(-34, -112), (34, -112), (46, 0), (-46, 0)],
-                          stroke="ink", width=2.2, fill="dress")
-    shade = polyline_shape("cuerpo_s", [(12, -112), (34, -112), (46, 0), (22, 0)],
-                           stroke="clear", width=0.5, fill="dress_sh")
-    head = ellipse_shape("cabeza", 0, -156, 40, 44, stroke="ink", width=2.2, fill="skin")
-    jaw_shade = ellipse_shape("cabeza_s", 12, -140, 30, 24, stroke="clear", width=0.5,
-                              fill="skin_sh")
-    hair_back = polyline_shape("pelo_atras", [(-50, -170), (-26, -208), (0, -216),
-                                              (26, -208), (50, -170), (54, -110),
-                                              (40, -78), (-40, -78), (-54, -110)],
-                               stroke="ink", width=2.2, fill="hair")
-    fringe = polyline_shape("flequillo", [(-40, -170), (-30, -198), (0, -206), (30, -198),
-                                          (40, -170), (20, -178), (0, -168), (-18, -180)],
+    """Organic silhouettes (Catmull-Rom poses), feet at (0,0), head centre (0,-156)."""
+    ink = dict(stroke="ink", width=2.2)
+    legs = [pose_shape("pierna_l", [(-16, -30), (-6, -30), (-6, -6), (-16, -6)], 3,
+                       fill="skin", **ink),
+            pose_shape("pierna_r", [(6, -30), (16, -30), (16, -6), (6, -6)], 3,
+                       fill="skin", **ink),
+            ellipse_shape("zapato_l", -12, -4, 10, 4.5, fill="hair_sh", **ink),
+            ellipse_shape("zapato_r", 12, -4, 10, 4.5, fill="hair_sh", **ink)]
+    neck = pose_shape("cuello", [(-8, -126), (8, -126), (9, -106), (-9, -106)], 3,
+                      fill="skin_sh", **ink)
+    dress = pose_shape("vestido", [(-22, -112), (0, -115), (22, -112), (33, -98),
+                                   (32, -64), (52, -28), (26, -20), (0, -22), (-26, -20),
+                                   (-52, -28), (-32, -64), (-33, -98)], 4, fill="dress", **ink)
+    dress_sh = pose_shape("vestido_s", [(16, -106), (30, -100), (30, -64), (47, -30),
+                                        (28, -24), (20, -60)], 4, stroke="clear", width=0.5,
+                          fill="dress_sh")
+    fold = polyline_shape("pliegue", [(6, -72), (9, -46), (12, -24)], close=False,
+                          stroke="ink", width=1.2, fill="none")
+    collar = pose_shape("cuello_marinero", [(-22, -112), (0, -115), (22, -112), (12, -100),
+                                            (0, -92), (-12, -100)], 3, fill="eye_hi", **ink)
+    face = pose_shape("cara", [(0, -200), (28, -196), (40, -172), (38, -146), (26, -124),
+                               (0, -112), (-26, -124), (-38, -146), (-40, -172),
+                               (-28, -196)], 4, fill="skin", **ink)
+    face_sh = pose_shape("cara_s", [(30, -182), (40, -170), (38, -146), (26, -124),
+                                    (12, -116), (22, -130), (29, -150), (31, -168)], 4,
+                         stroke="clear", width=0.5, fill="skin_sh")
+    # crown: smooth (Catmull-Rom); fringe: polyline on purpose, locks need sharp tips
+    hair_back = pose_shape("pelo_atras", [(-50, -170), (-40, -204), (0, -220), (40, -204),
+                                          (50, -170), (54, -110), (40, -80), (-40, -80),
+                                          (-54, -110)], 4, stroke="ink", width=2.2,
+                           fill="hair")
+    fringe = polyline_shape("flequillo", [(-40, -170), (-36, -196), (-14, -208), (14, -208),
+                                          (36, -196), (40, -170), (30, -176), (24, -164),
+                                          (14, -178), (4, -162), (-6, -178), (-16, -164),
+                                          (-24, -178), (-32, -166)],
                             stroke="ink", width=2.0, fill="hair")
-    hi = polyline_shape("pelo_hi", [(-20, -200), (0, -210), (14, -204), (-4, -196)],
-                        stroke="clear", width=0.5, fill="hair_hi")
-    eye_l = ellipse_shape("ojo_l", -14, -150, 6.5, 9, stroke="ink", width=1.0, fill="eye")
-    eye_r = ellipse_shape("ojo_r", 14, -150, 6.5, 9, stroke="ink", width=1.0, fill="eye")
-    glint = ellipse_shape("brillo", -12, -154, 2.2, 2.6, stroke="clear", width=0.5,
-                          fill="eye_hi")
-    blush = ellipse_shape("rubor", 0, -136, 9, 4, stroke="clear", width=0.5, fill="blush")
-    mouth = polyline_shape("boca", [(-4, -128), (0, -125), (4, -128)], close=False,
-                           stroke="ink", width=1.2, fill="none")
-    return [Symbol("cuerpo", [body, shade]), Symbol("cabeza", [head, jaw_shade]),
+    hi = pose_shape("pelo_hi", [(-26, -200), (-8, -208), (12, -207), (28, -200), (12, -203),
+                                (-8, -204)], 3, stroke="clear", width=0.5, fill="hair_hi")
+    nose = polyline_shape("nariz", [(1, -141), (-1, -137)], close=False, stroke="skin_sh",
+                          width=1.6, fill="none")
+    blush = [ellipse_shape("rubor_l", -22, -136, 7, 3.2, stroke="clear", width=0.5,
+                           fill="blush"),
+             ellipse_shape("rubor_r", 22, -136, 7, 3.2, stroke="clear", width=0.5,
+                           fill="blush")]
+    return [Symbol("cuerpo", legs + [neck, dress, dress_sh, fold, collar]),
+            Symbol("cabeza", [face, face_sh, nose]),
             Symbol("pelo_atras", [hair_back]), Symbol("flequillo", [fringe, hi]),
-            Symbol("ojo_l", [eye_l, glint]), Symbol("ojo_r", [eye_r, glint]),
-            Symbol("rubor", [blush]), Symbol("boca", [mouth]),
+            eye_symbol("ojo_l", -14, "open"), eye_symbol("ojo_r", 14, "open"),
+            Symbol("rubor", blush), mouth_symbol("rest"),
             arm_symbol(0.0), long_hair_symbol(0.0)]
+
+
+# ---------- drawn replacement poses (frame by frame, like cels) --------------
+
+def eye_symbol(name: str, cx: float, state: str) -> Symbol:
+    """Blink is a drawing swap (open / half / closed), not a scale: the eye
+    instance pivots on the neck for head tilt, so scaling would slide it."""
+    cy = -150
+    out = -1.0 if cx < 0 else 1.0       # outer corner side of this eye
+    # upper lash hugs the eye top and drops toward the OUTER corner (soft, not a frown)
+    lash = polyline_shape(f"{name}_pest", [(cx - 6 * out, cy - 8), (cx, cy - 10),
+                                           (cx + 9 * out, cy - 5)],
+                          close=False, stroke="ink", width=2.6, fill="none")
+    if state == "open":
+        return Symbol(name, [ellipse_shape(name, cx, cy, 6.5, 9, stroke="ink", width=1.0,
+                                           fill="eye"),
+                             ellipse_shape(f"{name}_b", cx + 2, cy - 4, 2.2, 2.6,
+                                           stroke="clear", width=0.5, fill="eye_hi"),
+                             lash])
+    if state == "half":
+        return Symbol(name, [ellipse_shape(name, cx, cy + 3, 6.5, 4.5, stroke="ink", width=1.0,
+                                           fill="eye"),
+                             polyline_shape(f"{name}_pest", [(cx - 8, cy - 1), (cx, cy - 3),
+                                                             (cx + 8, cy - 1)],
+                                            close=False, stroke="ink", width=2.4, fill="none")])
+    if state == "closed":
+        return Symbol(name, [polyline_shape(name, [(cx - 8, cy + 1), (cx, cy + 5),
+                                                   (cx + 8, cy + 1)],
+                                            close=False, stroke="ink", width=2.4, fill="none")])
+    raise ValueError(f"unknown eye state {state!r}")
+
+
+def mouth_symbol(state: str) -> Symbol:
+    if state == "rest":
+        return Symbol("boca", [polyline_shape("boca", [(-4, -126), (0, -123), (4, -126)],
+                                              close=False, stroke="ink", width=1.4,
+                                              fill="none")])
+    if state == "smile":
+        return Symbol("boca", [pose_shape("boca", [(-7, -128), (7, -128), (4, -121),
+                                                    (0, -119), (-4, -121)], 3,
+                                          stroke="ink", width=1.4, fill="dress_sh")])
+    raise ValueError(f"unknown mouth state {state!r}")
+
+
+BLINKS = (79, 220, 324)          # drawing index of each closed frame
+SMILE = (0.33, 0.72)             # open smile while she waves
+
+
+def eye_state(f: int) -> str:
+    d = min(abs(f - b) for b in BLINKS)
+    return "closed" if d == 0 else "half" if d == 1 else "open"
 
 
 def arm_symbol(t: float) -> Symbol:
@@ -163,14 +236,6 @@ def eased_track(target, prop, pts, names):
         if not dedup or t > dedup[-1][0]:
             dedup.append((t, v))
     return Track(target, prop, dedup)
-
-
-def blink_keys(times: list[float]) -> list[tuple[float, float]]:
-    keys = [(0.0, 1.0)]
-    for t in times:
-        keys += [(t - 0.012, 1.0), (t, 0.1), (t + 0.012, 1.0)]
-    keys.append((1.0, 1.0))
-    return sorted(set(keys))
 
 
 def sway_keys(amp: float, phase: float, cycles: float, step: int = 36, base: float = 0.0):
@@ -240,8 +305,6 @@ def build() -> Scene:
     for nm in ("pelo_atras", "cabeza", "flequillo", "ojo_l", "ojo_r", "boca", "rubor"):
         sc.add_track(Track(nm, "rot", tilt))
     sc.add_track(Track("cuerpo", "scale", sway_keys(0.012, 0.0, 2.0, 24, base=1.0)))
-    sc.add_track(Track("ojo_l", "scale", blink_keys([0.22, 0.61, 0.9])))
-    sc.add_track(Track("ojo_r", "scale", blink_keys([0.22, 0.61, 0.9])))
     return sc
 
 
@@ -264,6 +327,9 @@ def drawing(sc: Scene, f: int) -> str:
     t = f / DRAWINGS
     sc.symbols["brazo"] = arm_symbol(t)
     sc.symbols["pelo_largo"] = long_hair_symbol(t)
+    sc.symbols["ojo_l"] = eye_symbol("ojo_l", -14, eye_state(f))
+    sc.symbols["ojo_r"] = eye_symbol("ojo_r", 14, eye_state(f))
+    sc.symbols["boca"] = mouth_symbol("smile" if SMILE[0] <= t <= SMILE[1] else "rest")
     return sc.frame_program(f, DRAWINGS)
 
 
