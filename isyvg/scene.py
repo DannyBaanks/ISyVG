@@ -85,6 +85,7 @@ class Scene:
     symbols: dict[str, Symbol] = field(default_factory=dict)
     instances: list[Instance] = field(default_factory=list)
     tracks: list[Track] = field(default_factory=list)
+    loop: bool = True           # False: one-shot shot, tracks need not return to start
 
     # ------------------------------------------------------------ building
     def add_symbol(self, sym: Symbol) -> None:
@@ -130,7 +131,7 @@ class Scene:
                 raise SceneError("BAD_KEYS", f"{tr.target}.{tr.prop}")
             for _, v in tr.keys:
                 _finite(v, f"{tr.target}.{tr.prop}")
-            if len(tr.keys) > 1 and abs(tr.keys[0][1] - tr.keys[-1][1]) > 1e-9:
+            if self.loop and len(tr.keys) > 1 and abs(tr.keys[0][1] - tr.keys[-1][1]) > 1e-9:
                 if tr.keys[0][0] == 0.0 and tr.keys[-1][0] == 1.0:
                     raise SceneError("LOOP_DISCONTINUOUS", f"{tr.target}.{tr.prop}")
         for sym in self.symbols.values():

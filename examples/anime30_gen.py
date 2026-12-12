@@ -1,0 +1,239 @@
+"""Anime-style 30 s shot built only from ISyVG scene v0 + the grammar tree.
+
+    python3 examples/anime30_gen.py OUT_DIR [FRAMES] [FIRST]
+
+Writes OUT_DIR/drawing_NNN.isyvg: one drawing per "on twos" frame. 30 s at
+24 fps = 720 outputs = 360 drawings (each drawing is held for 2 frames).
+Everything is deterministic: same arguments, same bytes.
+
+Look: flat cel fills, one ink outline per part (stroke=ink on every fill),
+a second shade shape for cel shading, parallax camera, sakura tree from the
+grammar, blinking, hair sway, breathing, falling petals.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import sys
+from pathlib import Path
+
+from isyvg.easing import sample_keys
+from isyvg.grammar import TreeParams, tree_symbol
+from isyvg.scene import Instance, Scene, Symbol, Track, ellipse_shape, polyline_shape
+
+W, H = 960, 540
+DRAWINGS = 360          # 30 s on twos at 12 drawings/s
+PAL = {
+    "clear": "#00000000", "ink": "#1d1530",
+    "sky_top": "#8fb8ef", "sky_mid": "#cfe3ff", "sky_low": "#ffd9e6", "sky_glow": "#ffe9c7",
+    "sun": "#fff3c4", "halo": "#ffe39a",
+    "mtn_far": "#9aaee0", "mtn_near": "#6f86c4",
+    "hill": "#79b86f", "hill_sh": "#4f8553", "grass": "#5e9c5e",
+    "trunk": "#4a2c2a", "blossom": "#ffb7d0", "blossom2": "#f58fb6", "light": "#ffe6f0",
+    "petal": "#ffd1e3", "cloud": "#ffffff", "cloud_sh": "#dcd0f0",
+    "skin": "#ffe0c9", "skin_sh": "#f1bfa0", "hair": "#3b2a5a", "hair_sh": "#261a3c",
+    "hair_hi": "#7a64ae", "dress": "#e56b8f", "dress_sh": "#b04a72",
+    "eye": "#2b2540", "eye_hi": "#ffffff", "blush": "#ffa3b8",
+}
+PANEL = 0.02  # depth step used to place layers; camera parallax scales with depth
+
+
+# ---------- static symbols -------------------------------------------------
+
+def rect(sid: str, x0, y0, x1, y1, **style) -> Symbol:
+    return polyline_shape(sid, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], **style)
+
+
+def sky_symbol() -> Symbol:
+    bands = [("sky_top", 0, 150), ("sky_mid", 150, 280), ("sky_low", 280, 380),
+             ("sky_glow", 380, H)]
+    shapes = [rect(f"s{i}", 0, y0, W, y1, stroke="clear", width=0.5, fill=c)
+              for i, (c, y0, y1) in enumerate(bands)]
+    return Symbol("cielo", shapes)
+
+
+def sun_symbol() -> Symbol:
+    return Symbol("sol", [ellipse_shape("halo", 0, 0, 84, 84, stroke="clear", width=0.5,
+                                        fill="halo"),
+                          ellipse_shape("sol", 0, 0, 40, 40, stroke="clear", width=0.5,
+                                        fill="sun")])
+
+
+def cloud_symbol(name: str) -> Symbol:
+    return Symbol(name, [
+        ellipse_shape("c", 0, 0, 80, 22, stroke="ink", width=1.6, fill="cloud"),
+        ellipse_shape("c2", 26, -14, 46, 24, stroke="ink", width=1.6, fill="cloud"),
+        ellipse_shape("c3", -34, -6, 34, 16, stroke="ink", width=1.6, fill="cloud"),
+        polyline_shape("cs", [(-80, 10), (80, 10), (80, 18), (-80, 18)], close=True,
+                       stroke="clear", width=0.5, fill="cloud_sh"),
+    ])
+
+
+def range_symbol(name: str, fill: str, base: float, amp: float, seed: int) -> Symbol:
+    rng = random.Random(seed)
+    pts = []
+    x = 0.0
+    while x <= W:
+        y = base - amp * (0.5 + 0.5 * math.sin(x * 0.011 + seed)) - amp * 0.4 * rng.random()
+        pts.append((x, max(0.0, min(float(H), y))))
+        x += 60 + 40 * rng.random()
+    pts.append((float(W), float(H)))
+    pts.append((0.0, float(H)))
+    return Symbol(name, [polyline_shape("m", pts, stroke="clear", width=0.5, fill=fill)])
+
+
+def hill_symbol() -> Symbol:
+    pts = [(0, 470), (200, 455), (480, 468), (760, 452), (W, 470), (W, H),
+           (0, H)]
+    return Symbol("colina", [polyline_shape("h", pts, stroke="ink", width=1.4, fill="hill")])
+
+
+def petal_symbol() -> Symbol:
+    return Symbol("petalo", [ellipse_shape("p", 0, 0, 6, 4, stroke="clear", width=0.5,
+                                           fill="petal")])
+
+
+# ---------- character rig: separate instances, rotated about pivots --------
+
+def girl_symbols() -> list[Symbol]:
+    body = polyline_shape("cuerpo", [(-34, -112), (34, -112), (46, 0), (-46, 0)],
+                          stroke="ink", width=2.2, fill="dress")
+    shade = polyline_shape("cuerpo_s", [(12, -112), (34, -112), (46, 0), (22, 0)],
+                           stroke="clear", width=0.5, fill="dress_sh")
+    head = ellipse_shape("cabeza", 0, -156, 40, 44, stroke="ink", width=2.2, fill="skin")
+    jaw_shade = ellipse_shape("cabeza_s", 12, -140, 30, 24, stroke="clear", width=0.5,
+                              fill="skin_sh")
+    hair_back = polyline_shape("pelo_atras", [(-50, -170), (-26, -208), (0, -216),
+                                              (26, -208), (50, -170), (54, -110),
+                                              (40, -78), (-40, -78), (-54, -110)],
+                               stroke="ink", width=2.2, fill="hair")
+    fringe = polyline_shape("flequillo", [(-40, -170), (-30, -198), (0, -206), (30, -198),
+                                          (40, -170), (20, -178), (0, -168), (-18, -180)],
+                            stroke="ink", width=2.0, fill="hair")
+    hi = polyline_shape("pelo_hi", [(-20, -200), (0, -210), (14, -204), (-4, -196)],
+                        stroke="clear", width=0.5, fill="hair_hi")
+    eye_l = ellipse_shape("ojo_l", -14, -150, 6.5, 9, stroke="ink", width=1.0, fill="eye")
+    eye_r = ellipse_shape("ojo_r", 14, -150, 6.5, 9, stroke="ink", width=1.0, fill="eye")
+    glint = ellipse_shape("brillo", -12, -154, 2.2, 2.6, stroke="clear", width=0.5,
+                          fill="eye_hi")
+    blush = ellipse_shape("rubor", 0, -136, 9, 4, stroke="clear", width=0.5, fill="blush")
+    mouth = polyline_shape("boca", [(-4, -128), (0, -125), (4, -128)], close=False,
+                           stroke="ink", width=1.2, fill="none")
+    arm = polyline_shape("brazo", [(30, -104), (46, -70), (52, -40), (44, -36), (38, -68),
+                                   (26, -100)], stroke="ink", width=2.0, fill="skin")
+    return [Symbol("cuerpo", [body, shade]), Symbol("cabeza", [head, jaw_shade]),
+            Symbol("pelo_atras", [hair_back]), Symbol("flequillo", [fringe, hi]),
+            Symbol("ojo_l", [eye_l, glint]), Symbol("ojo_r", [eye_r, glint]),
+            Symbol("rubor", [blush]), Symbol("boca", [mouth]), Symbol("brazo", [arm])]
+
+
+# ---------- tracks -----------------------------------------------------------
+
+def linear_track(target, prop, pairs):
+    return Track(target, prop, pairs)
+
+
+def eased_track(target, prop, pts, names):
+    """Expand coarse keys with an easing per segment into 13 keys per segment."""
+    keys = []
+    for (t0, v0), (t1, v1), nm in zip(pts, pts[1:], names):
+        for k in range(13):
+            u = k / 12
+            t = t0 + (t1 - t0) * u
+            keys.append((t, sample_keys([(t0, v0), (t1, v1)], t, [nm])))
+    # each segment already ends with its own endpoint; drop duplicate times
+    dedup = []
+    for t, v in keys:
+        if not dedup or t > dedup[-1][0]:
+            dedup.append((t, v))
+    return Track(target, prop, dedup)
+
+
+def blink_keys(times: list[float]) -> list[tuple[float, float]]:
+    keys = [(0.0, 1.0)]
+    for t in times:
+        keys += [(t - 0.012, 1.0), (t, 0.1), (t + 0.012, 1.0)]
+    keys.append((1.0, 1.0))
+    return sorted(set(keys))
+
+
+def sway_keys(amp: float, phase: float, cycles: float, step: int = 36, base: float = 0.0):
+    return [(k / step, base + amp * math.sin(2 * math.pi * cycles * k / step + phase))
+            for k in range(step + 1)]
+
+
+# ---------- build the shot ---------------------------------------------------
+
+def build() -> Scene:
+    sc = Scene(W, H, PAL["sky_top"], PAL, loop=False)  # one-shot shot, not a loop
+    for sym in [sky_symbol(), sun_symbol(), cloud_symbol("nube"), petal_symbol(),
+                range_symbol("sierra_lejos", "mtn_far", 330, 90, 3),
+                range_symbol("sierra_cerca", "mtn_near", 380, 70, 9),
+                hill_symbol(), tree_symbol("sakura", 4, TreeParams(
+                    depth=5, trunk=95.0, decay=0.72, split=0.9, spread=(0.3, 0.7),
+                    width=7.0, stroke="trunk", leaf="blossom", leaf_size=7.0))] + girl_symbols():
+        sc.add_symbol(sym)
+
+    # z: 0 static sky; sun/cloud far; mountains; tree and girl near
+    sc.add_instance(Instance("cielo", "cielo", "fondo", z=0.0))
+    sc.add_instance(Instance("sol", "sol", "cielo", z=0.0, tx=760, ty=150))
+    sc.add_instance(Instance("nube1", "nube", "cielo", z=0.05, tx=180, ty=90, scale=0.9))
+    sc.add_instance(Instance("nube2", "nube", "cielo", z=0.08, tx=640, ty=190, scale=0.7))
+    sc.add_instance(Instance("lejos", "sierra_lejos", "montes", z=0.0, tx=0, ty=0))
+    sc.add_instance(Instance("cerca", "sierra_cerca", "montes", z=0.0, tx=0, ty=0))
+    sc.add_instance(Instance("colina", "colina", "suelo", z=0.0, tx=0, ty=0))
+    sc.add_instance(Instance("arbol", "sakura", "primer_plano", z=0.7, pivot=(0, 0),
+                             tx=700, ty=470, scale=0.9))
+    # girl: body stays put, hair/fringe/arm/eyes move
+    cx, cy = 360, 500
+    # back-to-front order: hair behind, then body, head, fringe, face, arm in front
+    for nm, sym in [("pelo_atras", "pelo_atras"), ("cuerpo", "cuerpo"), ("cabeza", "cabeza"),
+                    ("flequillo", "flequillo"), ("rubor", "rubor"), ("ojo_l", "ojo_l"),
+                    ("ojo_r", "ojo_r"), ("boca", "boca"), ("brazo", "brazo")]:
+        sc.add_instance(Instance(nm, sym, "personaje", z=0.9, pivot=(0, 0), tx=cx, ty=cy))
+    # extra: breathing scale on the body, head nod
+    # petals: 10 seeded, falling and swaying
+    rng = random.Random(21)
+    for i in range(10):
+        x0, y0 = rng.uniform(90, W - 90), rng.uniform(40, 200)
+        nm = f"petalo{i}"
+        sc.add_instance(Instance(nm, "petalo", "primer_plano", z=0.85, tx=x0, ty=y0,
+                                 scale=0.8 + 0.4 * rng.random()))
+        y1 = min(y0 + 160 + 200 * rng.random(), H - 40)
+        sc.add_track(Track(nm, "ty", [(0.0, y0), (1.0, y1)]))
+        amp = min(14 + 10 * rng.random(), x0 - 20, W - 20 - x0)  # tx tracks are absolute
+        sc.add_track(Track(nm, "tx", sway_keys(amp, rng.random() * 6,
+                                               2 + rng.randrange(3), base=x0)))
+    # tracks: camera pan with ease in/out, clouds drift, sun breathes
+    sc.add_track(eased_track("camera", "cam_x", [(0, 0), (1, 24)], ["ease_in_out_cubic"]))
+    sc.add_track(Track("nube1", "tx", [(0, 180), (1, 300)]))
+    sc.add_track(Track("nube2", "tx", [(0, 640), (1, 560)]))
+    sc.add_track(Track("sol", "scale", sway_keys(0.04, 0.0, 1.0, 24, base=1.0)))
+    # girl: hair sway, arm swing, breathing, blinks, head nod
+    sc.add_track(Track("pelo_atras", "rot", sway_keys(0.04, 0.0, 3.0)))
+    sc.add_track(Track("flequillo", "rot", sway_keys(0.02, 0.5, 3.0)))
+    sc.add_track(Track("brazo", "rot", sway_keys(0.035, 0.2, 2.0)))
+    sc.add_track(Track("cuerpo", "scale", sway_keys(0.012, 0.0, 2.0, 24, base=1.0)))
+    sc.add_track(Track("ojo_l", "scale", blink_keys([0.22, 0.61, 0.9])))
+    sc.add_track(Track("ojo_r", "scale", blink_keys([0.22, 0.61, 0.9])))
+    return sc
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    out = Path(argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    frames = int(argv[2]) if len(argv) > 2 else DRAWINGS
+    first = int(argv[3]) if len(argv) > 3 else 0
+    sc = build()
+    for f in range(first, first + frames):
+        (out / f"drawing_{f:03d}.isyvg").write_text(sc.frame_program(f, DRAWINGS),
+                                                    encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
