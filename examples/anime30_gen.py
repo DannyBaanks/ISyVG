@@ -24,6 +24,7 @@ from isyvg.scene import Instance, Scene, Symbol, Track, ellipse_shape, polyline_
 from isyvg.shapes import pose_shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import anime30_background as bg  # noqa: E402  (sibling module: M2 background)
 import anime30_character as rig  # noqa: E402  (sibling module: M1 rig)
 
 W, H = 960, 540
@@ -43,55 +44,7 @@ PAL = {
 PANEL = 0.02  # depth step used to place layers; camera parallax scales with depth
 
 
-# ---------- static symbols -------------------------------------------------
-
-def rect(sid: str, x0, y0, x1, y1, **style) -> Symbol:
-    return polyline_shape(sid, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], **style)
-
-
-def sky_symbol() -> Symbol:
-    bands = [("sky_top", 0, 150), ("sky_mid", 150, 280), ("sky_low", 280, 380),
-             ("sky_glow", 380, H)]
-    shapes = [rect(f"s{i}", 0, y0, W, y1, stroke="clear", width=0.5, fill=c)
-              for i, (c, y0, y1) in enumerate(bands)]
-    return Symbol("cielo", shapes)
-
-
-def sun_symbol() -> Symbol:
-    return Symbol("sol", [ellipse_shape("halo", 0, 0, 84, 84, stroke="clear", width=0.5,
-                                        fill="halo"),
-                          ellipse_shape("sol", 0, 0, 40, 40, stroke="clear", width=0.5,
-                                        fill="sun")])
-
-
-def cloud_symbol(name: str) -> Symbol:
-    return Symbol(name, [
-        ellipse_shape("c", 0, 0, 80, 22, stroke="ink", width=1.6, fill="cloud"),
-        ellipse_shape("c2", 26, -14, 46, 24, stroke="ink", width=1.6, fill="cloud"),
-        ellipse_shape("c3", -34, -6, 34, 16, stroke="ink", width=1.6, fill="cloud"),
-        polyline_shape("cs", [(-80, 10), (80, 10), (80, 18), (-80, 18)], close=True,
-                       stroke="clear", width=0.5, fill="cloud_sh"),
-    ])
-
-
-def range_symbol(name: str, fill: str, base: float, amp: float, seed: int) -> Symbol:
-    rng = random.Random(seed)
-    pts = []
-    x = 0.0
-    while x <= W:
-        y = base - amp * (0.5 + 0.5 * math.sin(x * 0.011 + seed)) - amp * 0.4 * rng.random()
-        pts.append((x, max(0.0, min(float(H), y))))
-        x += 60 + 40 * rng.random()
-    pts.append((float(W), float(H)))
-    pts.append((0.0, float(H)))
-    return Symbol(name, [polyline_shape("m", pts, stroke="clear", width=0.5, fill=fill)])
-
-
-def hill_symbol() -> Symbol:
-    pts = [(0, 470), (200, 455), (480, 468), (760, 452), (W, 470), (W, H),
-           (0, H)]
-    return Symbol("colina", [polyline_shape("h", pts, stroke="ink", width=1.4, fill="hill")])
-
+# ---------- static symbols (background lives in anime30_background.py) -------
 
 def petal_symbol() -> Symbol:
     return Symbol("petalo", [ellipse_shape("p", 0, 0, 6, 4, stroke="clear", width=0.5,
@@ -246,11 +199,9 @@ def sway_keys(amp: float, phase: float, cycles: float, step: int = 36, base: flo
 # ---------- build the shot ---------------------------------------------------
 
 def build() -> Scene:
-    sc = Scene(W, H, PAL["sky_top"], PAL, loop=False)  # one-shot shot, not a loop
-    for sym in [sky_symbol(), sun_symbol(), cloud_symbol("nube"), petal_symbol(),
-                range_symbol("sierra_lejos", "mtn_far", 330, 90, 3),
-                range_symbol("sierra_cerca", "mtn_near", 380, 70, 9),
-                hill_symbol(), tree_symbol("sakura", 4, TreeParams(
+    pal = {**PAL, **bg.palette()}
+    sc = Scene(W, H, PAL["sky_top"], pal, loop=False)  # one-shot shot, not a loop
+    for sym in bg.background_symbols() + [petal_symbol(), tree_symbol("sakura", 4, TreeParams(
                     depth=5, trunk=95.0, decay=0.72, split=0.9, spread=(0.3, 0.7),
                     width=7.0, stroke="trunk", leaf="blossom", leaf_size=7.0))] + girl_symbols():
         sc.add_symbol(sym)
@@ -261,7 +212,9 @@ def build() -> Scene:
     sc.add_instance(Instance("nube1", "nube", "cielo", z=0.05, tx=180, ty=90, scale=0.9))
     sc.add_instance(Instance("nube2", "nube", "cielo", z=0.08, tx=640, ty=190, scale=0.7))
     sc.add_instance(Instance("lejos", "sierra_lejos", "montes", z=0.0, tx=0, ty=0))
+    sc.add_instance(Instance("niebla_lejos", "niebla_lejos", "montes", z=0.0))
     sc.add_instance(Instance("cerca", "sierra_cerca", "montes", z=0.0, tx=0, ty=0))
+    sc.add_instance(Instance("niebla_baja", "niebla_baja", "montes", z=0.0))
     sc.add_instance(Instance("colina", "colina", "suelo", z=0.0, tx=0, ty=0))
     sc.add_instance(Instance("arbol", "sakura", "primer_plano", z=0.7, pivot=(0, 0),
                              tx=700, ty=470, scale=0.9))
