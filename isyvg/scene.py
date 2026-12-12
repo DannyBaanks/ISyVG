@@ -85,6 +85,8 @@ class Scene:
     symbols: dict[str, Symbol] = field(default_factory=dict)
     instances: list[Instance] = field(default_factory=list)
     tracks: list[Track] = field(default_factory=list)
+    loop: bool = True           # False: one-shot shot, tracks need not return to start
+    clip: bool = False          # True: crop geometry to the camera frame (frame_clip)
 
     # ------------------------------------------------------------ building
     def add_symbol(self, sym: Symbol) -> None:
@@ -130,7 +132,7 @@ class Scene:
                 raise SceneError("BAD_KEYS", f"{tr.target}.{tr.prop}")
             for _, v in tr.keys:
                 _finite(v, f"{tr.target}.{tr.prop}")
-            if len(tr.keys) > 1 and abs(tr.keys[0][1] - tr.keys[-1][1]) > 1e-9:
+            if self.loop and len(tr.keys) > 1 and abs(tr.keys[0][1] - tr.keys[-1][1]) > 1e-9:
                 if tr.keys[0][0] == 0.0 and tr.keys[-1][0] == 1.0:
                     raise SceneError("LOOP_DISCONTINUOUS", f"{tr.target}.{tr.prop}")
         for sym in self.symbols.values():
@@ -184,7 +186,11 @@ class Scene:
                 segs_n += len(shape.segs) + 1
                 if shapes_n > MAX_SHAPES or segs_n > MAX_SEGMENTS:
                     raise SceneError("BUDGET_SHAPES", f"frame {frame}")
-                out += _emit_shape(inst, shape, rot, sc, tx, ty)
+                if self.clip:
+                    out += _emit_shape_clipped(inst, shape, rot, sc, tx, ty,
+                                               float(self.width), float(self.height))
+                else:
+                    out += _emit_shape(inst, shape, rot, sc, tx, ty)
         out.append("SAVE scene.svg")
         return "\n".join(out) + "\n"
 
@@ -240,6 +246,44 @@ def _emit_shape(inst: Instance, shape: Shape, rot: float, sc: float,
             flat += p(pts[i], pts[i + 1])
         lines.append(" ".join([kind, *(_q(v) for v in flat)]))
     lines.append("CLOSE" if shape.close else "PEN up")
+    return lines
+
+
+def _emit_shape_clipped(inst: Instance, shape: Shape, rot: float, sc: float,
+                        tx: float, ty: float, w: float, h: float) -> list[str]:
+    """Like _emit_shape, but crops to the frame. Shapes whose transformed CONTROL
+    points are all inside are emitted unchanged (a Bezier stays inside the hull of
+    its control points), so uncropped scenes keep byte-identical output."""
+    from .frame_clip import clip_polygon, clip_polyline, flatten, inside_all
+
+    def p(x, y):
+        return _xf(x, y, inst, rot, sc, tx, ty)
+
+    start = p(*shape.start)
+    segs = []
+    ctrl = [start]
+    for kind, *pts in shape.segs:
+        xy = [p(pts[i], pts[i + 1]) for i in range(0, len(pts), 2)]
+        ctrl += xy
+        segs.append((kind, *[v for q in xy for v in q]))
+    if inside_all(ctrl, w, h):
+        return _emit_shape(inst, shape, rot, sc, tx, ty)
+    poly = flatten(start, segs)
+    head = [f"COLOR {shape.stroke}", f"WIDTH {_q(shape.width)}",
+            f"FILL {shape.fill}", "CAP round", "JOIN round", "PEN up"]
+    if shape.close:
+        kept = clip_polygon(poly, w, h)
+        if not kept:
+            return []
+        lines = head + [f"MOVE {_q(kept[0][0])} {_q(kept[0][1])}",
+                        f"ID {inst.id}_{shape.id}"]
+        lines += [f"LINE {_q(x)} {_q(y)}" for x, y in kept[1:]]
+        return lines + ["CLOSE"]
+    lines = []
+    for k, piece in enumerate(clip_polyline(poly, w, h)):
+        lines += head + [f"MOVE {_q(piece[0][0])} {_q(piece[0][1])}",
+                         f"ID {inst.id}_{shape.id}" + (f"_{k}" if k else "")]
+        lines += [f"LINE {_q(x)} {_q(y)}" for x, y in piece[1:]] + ["PEN up"]
     return lines
 
 
