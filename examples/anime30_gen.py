@@ -120,8 +120,9 @@ def girl_symbols() -> list[Symbol]:
     blush = ellipse_shape("rubor", 0, -136, 9, 4, stroke="clear", width=0.5, fill="blush")
     mouth = polyline_shape("boca", [(-4, -128), (0, -125), (4, -128)], close=False,
                            stroke="ink", width=1.2, fill="none")
-    arm = polyline_shape("brazo", [(30, -104), (46, -70), (52, -40), (44, -36), (38, -68),
-                                   (26, -100)], stroke="ink", width=2.0, fill="skin")
+    # arm drawn around its shoulder pivot (30,-104) so a rotation swings the forearm
+    arm = polyline_shape("brazo", [(30, -104), (50, -92), (56, -64), (48, -58), (40, -80),
+                                   (26, -96)], stroke="ink", width=2.0, fill="skin")
     return [Symbol("cuerpo", [body, shade]), Symbol("cabeza", [head, jaw_shade]),
             Symbol("pelo_atras", [hair_back]), Symbol("flequillo", [fringe, hi]),
             Symbol("ojo_l", [eye_l, glint]), Symbol("ojo_r", [eye_r, glint]),
@@ -188,10 +189,13 @@ def build() -> Scene:
     # girl: body stays put, hair/fringe/arm/eyes move
     cx, cy = 360, 500
     # back-to-front order: hair behind, then body, head, fringe, face, arm in front
-    for nm, sym in [("pelo_atras", "pelo_atras"), ("cuerpo", "cuerpo"), ("cabeza", "cabeza"),
-                    ("flequillo", "flequillo"), ("rubor", "rubor"), ("ojo_l", "ojo_l"),
-                    ("ojo_r", "ojo_r"), ("boca", "boca"), ("brazo", "brazo")]:
-        sc.add_instance(Instance(nm, sym, "personaje", z=0.9, pivot=(0, 0), tx=cx, ty=cy))
+    neck, shoulder = (0, -120), (30, -104)
+    for nm, sym, piv in [("pelo_atras", "pelo_atras", neck), ("cuerpo", "cuerpo", (0, 0)),
+                         ("cabeza", "cabeza", neck), ("flequillo", "flequillo", neck),
+                         ("rubor", "rubor", neck), ("ojo_l", "ojo_l", neck),
+                         ("ojo_r", "ojo_r", neck), ("boca", "boca", neck),
+                         ("brazo", "brazo", shoulder)]:
+        sc.add_instance(Instance(nm, sym, "personaje", z=0.9, pivot=piv, tx=cx, ty=cy))
     # extra: breathing scale on the body, head nod
     # petals: 10 seeded, falling and swaying
     rng = random.Random(21)
@@ -211,9 +215,20 @@ def build() -> Scene:
     sc.add_track(Track("nube2", "tx", [(0, 640), (1, 560)]))
     sc.add_track(Track("sol", "scale", sway_keys(0.04, 0.0, 1.0, 24, base=1.0)))
     # girl: hair sway, arm swing, breathing, blinks, head nod
-    sc.add_track(Track("pelo_atras", "rot", sway_keys(0.04, 0.0, 3.0)))
-    sc.add_track(Track("flequillo", "rot", sway_keys(0.02, 0.5, 3.0)))
-    sc.add_track(Track("brazo", "rot", sway_keys(0.035, 0.2, 2.0)))
+    sc.add_track(Track("pelo_atras", "rot", sway_keys(4.0, 0.0, 3.0)))
+    sc.add_track(Track("flequillo", "rot", sway_keys(2.0, 0.5, 3.0)))
+    # wave: arm lifts at the shoulder (0.30-0.60), waves 3 times, lowers (0.72)
+    # rot is in DEGREES in scene v0 (math.radians inside _xf)
+    # negative angles swing the forearm up and out, to the right of the head
+    wave = [(0.0, 0.0), (0.30, 0.0), (0.36, -60.0), (0.42, -95.0)]
+    wave += [(0.42 + 0.06 * k, -125.0 if k % 2 else -95.0) for k in range(1, 5)]
+    wave += [(0.72, -95.0), (0.80, 0.0), (1.0, 0.0)]
+    sc.add_track(Track("brazo", "rot", sorted(wave)))
+    # head tilt about the neck: face, fringe, eyes, mouth and blush move together
+    tilt = [(0.0, 0.0), (0.18, 0.0), (0.26, 6.0), (0.50, 6.0), (0.58, -4.0),
+            (0.78, -4.0), (0.86, 0.0), (1.0, 0.0)]
+    for nm in ("cabeza", "flequillo", "ojo_l", "ojo_r", "boca", "rubor"):
+        sc.add_track(Track(nm, "rot", tilt))
     sc.add_track(Track("cuerpo", "scale", sway_keys(0.012, 0.0, 2.0, 24, base=1.0)))
     sc.add_track(Track("ojo_l", "scale", blink_keys([0.22, 0.61, 0.9])))
     sc.add_track(Track("ojo_r", "scale", blink_keys([0.22, 0.61, 0.9])))
