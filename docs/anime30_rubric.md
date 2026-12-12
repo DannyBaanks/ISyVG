@@ -1,10 +1,10 @@
 # anime30 v2 — rubric (M4)
 
-Video: `docs/anime30_v2.mp4` (sha256 `3edb5ad372a6522679be69a632542e9c96ad7eaca6deb9d2a6d61ee6236d1de5`),
+Video: `docs/anime30.mp4` (v2, approved by Danny 2026-12-11; sha256 `3edb5ad372a6522679be69a632542e9c96ad7eaca6deb9d2a6d61ee6236d1de5`),
 30.000 s, 960x540, 24 fps, 720 frames = 360 drawings on twos. Contact sheet:
 `docs/anime30_v2_contact.png` (1, 4, 7, 9.2, 10.5, 12.5, 15, 18, 21, 23, 26, 29.8 s).
 Rendered by `examples/anime30_render.sh` (ISyVG -> SVG -> librsvg -> H.264) in ~12 s.
-The previous version `docs/anime30.mp4` (v1) is kept unchanged until approval.
+The previous version (v1) is kept as `docs/anime30_v1.mp4`, byte-identical.
 
 Scoring: 0 = absent, 1 = partial, 2 = met with evidence. Pass mark set by the
 plan: 14/20 **and** human approval. This is a self-assessment; it is not a
@@ -26,7 +26,7 @@ claim of studio equivalence.
 **Self-score: 18/20** (above the plan's 14/20 mark).
 
 Not met by this rubric, stated plainly:
-- Human approval (M4 acceptance) is pending: Danny decides whether this replaces `docs/anime30.mp4`.
+- Human approval (M4 acceptance): given by Danny on 2026-12-11; v2 replaced `docs/anime30.mp4`. Push/merge not approved yet.
 - The look is a clean, simple TV-anime style. Character acting is one gesture
   (notice, wave, lower); there is no dialogue, no lip sync, no second character,
   no effects animation.
