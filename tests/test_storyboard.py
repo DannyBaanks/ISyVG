@@ -51,3 +51,23 @@ def test_camera_has_two_moves():
     # and they do not overlap: no crane during the pan, pan holds during the crane
     assert wide.value("camera", "cam_y", t1, 0.0) == 0.0
     assert wide.value("camera", "cam_x", t2, 0.0) == wide.value("camera", "cam_x", 1.0, 0.0)
+
+
+def test_hair_follows_the_head_late_and_overshoots():
+    wide = G.build().wide
+    head = lambda t: wide.value("cabeza", "rot", t, 0.0)      # noqa: E731
+    hair = lambda t: wide.value("pelo_largo", "rot", t, 0.0)  # noqa: E731
+    start = 0.18                          # head starts tilting toward +6 deg here
+    probe = start + G.HAIR_LAG / 2        # head is moving, hair has not reacted yet
+    assert head(probe) > 0.0 and hair(probe) == 0.0             # lag: hair starts late
+    peak = 0.26 + G.HAIR_LAG
+    assert hair(peak) > 6.0                                     # overshoot past the head
+    assert abs(hair(peak + G.HAIR_SETTLE) - 6.0) < 1e-9         # and settles on it
+
+
+def test_cel_shade_is_on_the_side_away_from_the_sun():
+    syms = {s.name: s for s in G.girl_symbols(1.0)}
+    shade = next(sh for sh in syms["cabeza"].shapes if sh.id == "cara_s")
+    xs = [shade.start[0]] + [seg[-2] for seg in shade.segs]
+    sun_x = G.bg.SUN[0] - G.WIDE_FEET[0]   # sun relative to the girl: positive = right
+    assert sun_x > 0 and max(xs) < 0

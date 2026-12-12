@@ -85,18 +85,19 @@ def girl_symbols(lw: float) -> list[Symbol]:
     dress = pose_shape("vestido", [(-22, -112), (0, -115), (22, -112), (33, -98),
                                    (32, -64), (52, -28), (26, -20), (0, -22), (-26, -20),
                                    (-52, -28), (-32, -64), (-33, -98)], 4, fill="dress", **ink)
-    dress_sh = pose_shape("vestido_s", [(16, -106), (30, -100), (30, -64), (47, -30),
-                                        (28, -24), (20, -60)], 4, stroke="clear", width=0.5,
+    # cel shade on the side AWAY from the sun (sun is screen-right in both set-ups)
+    dress_sh = pose_shape("vestido_s", [(-16, -106), (-30, -100), (-30, -64), (-47, -30),
+                                        (-28, -24), (-20, -60)], 4, stroke="clear", width=0.5,
                           fill="dress_sh")
-    fold = polyline_shape("pliegue", [(6, -72), (9, -46), (12, -24)], close=False,
+    fold = polyline_shape("pliegue", [(-6, -72), (-9, -46), (-12, -24)], close=False,
                           stroke="ink", width=1.2 * lw, fill="none")
     collar = pose_shape("cuello_marinero", [(-22, -112), (0, -115), (22, -112), (12, -100),
                                             (0, -92), (-12, -100)], 3, fill="eye_hi", **ink)
     face = pose_shape("cara", [(0, -200), (28, -196), (40, -172), (38, -146), (26, -124),
                                (0, -112), (-26, -124), (-38, -146), (-40, -172),
                                (-28, -196)], 4, fill="skin", **ink)
-    face_sh = pose_shape("cara_s", [(30, -182), (40, -170), (38, -146), (26, -124),
-                                    (12, -116), (22, -130), (29, -150), (31, -168)], 4,
+    face_sh = pose_shape("cara_s", [(-30, -182), (-40, -170), (-38, -146), (-26, -124),
+                                    (-12, -116), (-22, -130), (-29, -150), (-31, -168)], 4,
                          stroke="clear", width=0.5, fill="skin_sh")
     # crown: smooth (Catmull-Rom); fringe: polyline on purpose, locks need sharp tips
     hair_back = pose_shape("pelo_atras", [(-50, -170), (-40, -204), (0, -220), (40, -204),
@@ -242,7 +243,26 @@ def add_girl(sc: Scene, feet: tuple[float, float], k: float, z: float = 0.9) -> 
             (0.78, -4.0), (0.86, 0.0), (1.0, 0.0)]
     for nm in ("pelo_atras", "cabeza", "flequillo", "ojo_l", "ojo_r", "boca", "rubor"):
         sc.add_track(Track(nm, "rot", tilt))
+    sc.add_track(Track("pelo_largo", "rot", follow_through(tilt)))
     sc.add_track(Track("cuerpo", "scale", sway_keys(0.012 * k, 0.0, 2.0, 24, base=k)))
+
+
+HAIR_LAG = 3 / DRAWINGS        # hair reacts 3 drawings (0.25 s) after the head
+HAIR_OVERSHOOT = 0.3           # ... swings 30 % past the new angle ...
+HAIR_SETTLE = 0.04             # ... and settles back within 1.2 s
+
+
+def follow_through(keys: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Secondary motion: the same keys, delayed, with overshoot and settle."""
+    out = [keys[0]]
+    for (_, v0), (t1, v1) in zip(keys, keys[1:]):
+        t = min(t1 + HAIR_LAG, 1.0)
+        if v1 != v0 and t + HAIR_SETTLE < 1.0:
+            out.append((t, v1 + HAIR_OVERSHOOT * (v1 - v0)))
+            out.append((t + HAIR_SETTLE, v1))
+        elif t > out[-1][0]:
+            out.append((t, v1))
+    return out
 
 
 def add_petals(sc: Scene, seed: int, n: int, scale: float, z: float) -> None:

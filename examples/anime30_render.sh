@@ -9,7 +9,9 @@ set -euo pipefail
 OUT="${1:?usage: $0 OUT_DIR}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export PYTHONPATH="$ROOT" PYTHONDONTWRITEBYTECODE=1
-ffmpeg -hide_banner -decoders 2>/dev/null | grep -q librsvg \
+# capture first: with pipefail, `grep -q` closing the pipe early SIGPIPEs ffmpeg
+DECODERS="$(ffmpeg -hide_banner -decoders 2>/dev/null)"
+grep -q librsvg <<<"$DECODERS" \
   || { echo "ffmpeg without librsvg: cannot rasterize with opacity" >&2; exit 3; }
 mkdir -p "$OUT/drawings" "$OUT/svg" "$OUT/png"
 python3 "$ROOT/examples/anime30_gen.py" "$OUT/drawings"
