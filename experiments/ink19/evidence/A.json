@@ -1,0 +1,502 @@
+{
+ "summary": {
+  "run": "A",
+  "n": 24,
+  "workers": 1,
+  "peak_KiB": 123996,
+  "ops": {
+   "median": 4602.5,
+   "maximum": 5281
+  },
+  "svg_bytes": {
+   "median": 140827.5,
+   "maximum": 161081
+  },
+  "ms": {
+   "median": 78.857,
+   "maximum": 93.321
+  }
+ },
+ "rows": [
+  {
+   "frame": 240,
+   "hashes": [
+    "37bee585ca3eb7587fbcff34e05f86b3b46b11bc1884b8dc58b801d466e7899f",
+    "a440a29ad458d3f56859026fd3abb0dc626e19c65af6de6f29e104139a1fca58",
+    "01ab10f1ef571b20d187aa696be26a5d069d3f9607eb765aea788027d2e383db"
+   ],
+   "ops": 3848,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 328,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 675
+   },
+   "svg_bytes": 119972,
+   "ms": 93.321
+  },
+  {
+   "frame": 241,
+   "hashes": [
+    "6923358b8890ec632cc23e1e59c508b0d3af2199d000e9c5d5a93ccde2439408",
+    "fbee9e40d3fdb4f1946c37b67b53f6a8de8252e6968ef553938e5b206cacb248",
+    "b2a78f6fb53ff6a1c6ed71fa721244901e2c0fc4debe4b549094f3ab03b616fd"
+   ],
+   "ops": 3864,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 338,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 681
+   },
+   "svg_bytes": 120376,
+   "ms": 68.437
+  },
+  {
+   "frame": 242,
+   "hashes": [
+    "a06821501a45fd511506869973db60975c498326b9212c35f34e818907eb273c",
+    "b00fc13674474cf0ecd7aa508ae459bfdb2f295962d39a447a7e275e61008e75",
+    "14dfdb509d8685de1cc8346f97775a8af3c1c0ba998e9e771b9e4759a49a4d0c"
+   ],
+   "ops": 3884,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 386,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 653
+   },
+   "svg_bytes": 121188,
+   "ms": 68.141
+  },
+  {
+   "frame": 243,
+   "hashes": [
+    "d5cca4502322a01323a11dd3cab5dc087678a8054985acfebd87acc576b5bcb8",
+    "f011ca830c72d5a0c726d46f44e2c405579156054967d4b50d06894e6d87a7f0",
+    "3710e2c262c96bf7dd03d1644b317ae3d10b1168369c2c90ab553338d6a6fa7e"
+   ],
+   "ops": 3976,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 436,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 695
+   },
+   "svg_bytes": 124416,
+   "ms": 71.314
+  },
+  {
+   "frame": 244,
+   "hashes": [
+    "63d66052ad48ce7e729f48201ced90d90f5d7e05b9f0bba3bf8f65a171e45639",
+    "02ded141ae93d707da64d47afaaa884f7320ac7e22a8de85dfe8ad91ef30bce2",
+    "483dcf2aba6930c7f13cfbfb8d132adb584cd6c9fb361bcfee341b93c08004c5"
+   ],
+   "ops": 3976,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 638
+   },
+   "svg_bytes": 124596,
+   "ms": 68.802
+  },
+  {
+   "frame": 245,
+   "hashes": [
+    "99110f3b785a1d46eeef42b26c3bdfe3216178fcd829e2a2245a996b2ddafdbb",
+    "20f598f9245d12ff7759c61cbcedef6df0ed0a568c9f613810bef04be92e45ef",
+    "d04b34435f63ca6c813a43bb3817c8565967f926ca05f56e0772ff53552a34e2"
+   ],
+   "ops": 4019,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 681
+   },
+   "svg_bytes": 125935,
+   "ms": 78.745
+  },
+  {
+   "frame": 246,
+   "hashes": [
+    "9b5fca756bfc31d0b745b3c16ff383dada8c2769f9534c7c5748b857215d92ae",
+    "2f91306ef78cd62005490ce20f33070b461e6a6122c68b14aff245c626da8b27",
+    "b0822e44b445e46065c0023285f94fea91f6376941a6df52ed1e9a77159315f9"
+   ],
+   "ops": 3978,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 640
+   },
+   "svg_bytes": 124601,
+   "ms": 69.769
+  },
+  {
+   "frame": 247,
+   "hashes": [
+    "69d0a9c44e21db3e4465ceb27e5aca11ab5047069d5eeabfd78e4e9623be3788",
+    "727548cbe771d9ca1e666f9c3b8a5d22d8dcdc4b020a2d485190d4db3a71fb5c",
+    "4b310a274705dc2360e98f4c789af7baec42405cd2dfaef41a619e336876d5c7"
+   ],
+   "ops": 3999,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 661
+   },
+   "svg_bytes": 125284,
+   "ms": 68.757
+  },
+  {
+   "frame": 248,
+   "hashes": [
+    "097107741c1b3150ad85103b27295c317a2baf5923b18da04f2a1e512a03c04e",
+    "47b3924360033339af5278135807df82242e43404e069f52b78fada9bf1c8c0d",
+    "bfe0058b14c38effbe4e41829b829f065ec6516c6b2d39ca7c6ced120efb67a1"
+   ],
+   "ops": 4273,
+   "families": {
+    "canvas": 1,
+    "set": 2039,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 958
+   },
+   "svg_bytes": 134921,
+   "ms": 71.259
+  },
+  {
+   "frame": 249,
+   "hashes": [
+    "1084f4412a79538e8e00775d2e3925e8b9e4589e8c3dcbc705a4e48d699c539e",
+    "47c83da32ba047b9a2649e45ba6dd92829214f058510147e654dfa3eb9d96364",
+    "5b78903d0794154036ae3d55eab5cca98c9332db80873ae64069a29d391709dc"
+   ],
+   "ops": 4321,
+   "families": {
+    "canvas": 1,
+    "set": 2121,
+    "skull": 493,
+    "arm": 52,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 915
+   },
+   "svg_bytes": 136476,
+   "ms": 79.428
+  },
+  {
+   "frame": 250,
+   "hashes": [
+    "02dcc0a792f82625d347dd67066ec24ef1038e6f41343b333e826dcdaf0d526c",
+    "eacf55acca513da4884066e9a85826a6600d6fbd11f3db9fa4164078abbbb965",
+    "92e46e9ecb0eeb25647cd5314d65fc3c72b507ca11de42c05a9f166d4eed3d92"
+   ],
+   "ops": 5238,
+   "families": {
+    "canvas": 1,
+    "set": 2054,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1908
+   },
+   "svg_bytes": 159777,
+   "ms": 81.452
+  },
+  {
+   "frame": 251,
+   "hashes": [
+    "2f08091c6a0264d8a0d774602390af4329b92467529af0729867fe87ea6f4da8",
+    "fb150e5848a508e61527cf1ec038fea49c0be23cde2cefa362c5d412945a702b",
+    "a9e7cbd76fcd3fd9be247588fcfec6586d7a4548d13b190d106d6dbd301ddb49"
+   ],
+   "ops": 5281,
+   "families": {
+    "canvas": 1,
+    "set": 2083,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1922
+   },
+   "svg_bytes": 161081,
+   "ms": 80.747
+  },
+  {
+   "frame": 252,
+   "hashes": [
+    "911fba02daa22904cbf3abd9c8d0a0aec18fa1e891c5440311975a4524763354",
+    "f45e5ff32ce49219ea56968003ef67c006975b3e4183e141cc7d2e50716785d9",
+    "f427690858dfcc982e214406bebed03c52f65a5b33fb57d1ecab9277d275d4ce"
+   ],
+   "ops": 5228,
+   "families": {
+    "canvas": 1,
+    "set": 2070,
+    "skull": 493,
+    "arm": 52,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1873
+   },
+   "svg_bytes": 159194,
+   "ms": 85.104
+  },
+  {
+   "frame": 253,
+   "hashes": [
+    "bc9e738f96445b91bf813938042d808f0836752c9495961643cf4cdea8b2d7d4",
+    "6d2b661be8d1027188847403d1b1295ea2674ab1b1e762cee247b94b6332dd1d",
+    "d0ad5869a10ed456fb846311a0c36a1a7d0921e8d57d6c5ed3682516009907fa"
+   ],
+   "ops": 5247,
+   "families": {
+    "canvas": 1,
+    "set": 2076,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1895
+   },
+   "svg_bytes": 159774,
+   "ms": 79.856
+  },
+  {
+   "frame": 254,
+   "hashes": [
+    "15fddb15630a5de62b8754c65f08d0dd01b92c0c4a4ca0c5fe49f6858a4a15c6",
+    "1bc65168d17522bf189db58c3b76a4728bf699d4b58e3929a994f24e49b6f24a",
+    "5a806563c48f88d594d38ea0c519a1be1a5e4f0e626b3acfab7577849b7df957"
+   ],
+   "ops": 5224,
+   "families": {
+    "canvas": 1,
+    "set": 2063,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1885
+   },
+   "svg_bytes": 159246,
+   "ms": 78.969
+  },
+  {
+   "frame": 255,
+   "hashes": [
+    "783d9bf73c4f07af3aa09b59519c8cee847877cca4ee60d68e38b1c500ae44cf",
+    "4f9bee295b5097533fb7e0590c72c86a13632ab08e0870137026f5905d7d5bd4",
+    "921a97e11ce6cdfa958c4ec1787af47e523cca155deb7e508b02e001e507883b"
+   ],
+   "ops": 5173,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1835
+   },
+   "svg_bytes": 157871,
+   "ms": 87.599
+  },
+  {
+   "frame": 256,
+   "hashes": [
+    "0841dd14c3f1164eb7a0e966fb98c8f9b70760a4a266bd7820eabe76f7ac85c7",
+    "c0a05536fe8fc6f6dbb8f03eaa1a692539efb2ace152c9e5284d8e585fd441bf",
+    "84a2a7d78b109026fa058d91aa1b09c36bfaa306ba5bcc3b172f90af2a1ac4e7"
+   ],
+   "ops": 5136,
+   "families": {
+    "canvas": 1,
+    "set": 2069,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1791
+   },
+   "svg_bytes": 156941,
+   "ms": 82.246
+  },
+  {
+   "frame": 257,
+   "hashes": [
+    "bb67f2280a42c9326a2da8c00697dffd84bfb458faef09d0f84d2c98f91c3080",
+    "8351cfd99a12fbffb1db0d15b7501755aa50393a3a141ec97d72f5adb84745ab",
+    "1acb8d6085d1f4aa19699757af442d007b788a1a18de0d1782baa61298dd5b15"
+   ],
+   "ops": 4919,
+   "families": {
+    "canvas": 1,
+    "set": 2056,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1587
+   },
+   "svg_bytes": 149389,
+   "ms": 74.641
+  },
+  {
+   "frame": 258,
+   "hashes": [
+    "00c6dd1bb8b2166f4b0272cfe12abf86ce8ed559306f1759b799ae0a6466abbf",
+    "87f49bda04376d009682be1bc8bf5851da7e0a757ceaa34f2eb0f74f07606254",
+    "a6c395469d0a92028a60d4b98ade9241857f2abe17731097384c5224a6cff553"
+   ],
+   "ops": 4875,
+   "families": {
+    "canvas": 1,
+    "set": 2091,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1508
+   },
+   "svg_bytes": 148136,
+   "ms": 79.274
+  },
+  {
+   "frame": 259,
+   "hashes": [
+    "f36e60e0d446eadba413bea4c0c73acce49aee09c8b1b6f191d48c27220b9891",
+    "9cbd47094c74cab0fa6649ad1b9d98450577983d273cccff8b93d26f3d879c82",
+    "8712755005081306041cb5f8cb1a234197dbd20b2ec1dc453a2560b5c9e8b836"
+   ],
+   "ops": 4789,
+   "families": {
+    "canvas": 1,
+    "set": 2063,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1450
+   },
+   "svg_bytes": 145687,
+   "ms": 81.644
+  },
+  {
+   "frame": 260,
+   "hashes": [
+    "e3fbad3ea6be8a77a248044c70b550e63d23ce03adcfd210cd94db07a9a6a5b9",
+    "0ec5f5dcfb1304f91b08c94fe86e2a5a1ae64460c80b183f08a549b6fd6fd9df",
+    "728eba491b1913584cf023504ae56425cc68236f8fee9b067633235b0e40bd91"
+   ],
+   "ops": 4724,
+   "families": {
+    "canvas": 1,
+    "set": 2075,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1373
+   },
+   "svg_bytes": 143933,
+   "ms": 75.065
+  },
+  {
+   "frame": 261,
+   "hashes": [
+    "31b0070e9cd64efff282e62ef9255661df1a21581a2404a4cf685cb5bbf20ea3",
+    "d5fd119cc45a5223e581d0082a36c0b78f8212a479d6c12b131765a662c6ed2e",
+    "a154321d33f4a1748cb5ab39b684655d7d830951bfaac0f2a67138512d0e53f4"
+   ],
+   "ops": 4621,
+   "families": {
+    "canvas": 1,
+    "set": 2063,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1282
+   },
+   "svg_bytes": 141421,
+   "ms": 89.504
+  },
+  {
+   "frame": 262,
+   "hashes": [
+    "863b50b9a4cee1743b4aae26331b3cb565bfebe55ec2dc1d3b0dcdef77da7d3a",
+    "4eb6b0a8742f7bb3e46045682f3746b7e7cd9cc7d3e68355b866fec222429922",
+    "402442a2b4141a32c29420fc760aa4ba49d74034d0ea40520c386ee1069bec31"
+   ],
+   "ops": 4584,
+   "families": {
+    "canvas": 1,
+    "set": 2090,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1218
+   },
+   "svg_bytes": 140234,
+   "ms": 76.291
+  },
+  {
+   "frame": 263,
+   "hashes": [
+    "40bf5a11db0cc14cca91fefc087609c18f0f399cfdca18661f77521f7c2ebf61",
+    "f8838e1096388cd2360ff3a7864661c45cc4ee408d0a50927ba07fba5fb0e370",
+    "18ebec97342784c1d62d8e1efdce8ecac6068b6d39bf6b8779dc613722f93b2c"
+   ],
+   "ops": 4487,
+   "families": {
+    "canvas": 1,
+    "set": 2042,
+    "skull": 493,
+    "arm": 43,
+    "jaw": 576,
+    "paw": 163,
+    "effects": 1169
+   },
+   "svg_bytes": 137388,
+   "ms": 74.254
+  }
+ ]
+}
