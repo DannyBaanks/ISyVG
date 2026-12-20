@@ -54,25 +54,24 @@ def jaw(gap=25, lit=0, head=False):
     oval(INK, 34, 0, 58, 39)
     oval(DEEP, 46, 0, 45, 28)
     for side in (-1, 1):
-        with at(0, 0, 1, 0, side):
-            with at(0, 0, 1, gap):
-                path(INK, "-13 2 -12 34 Q37 60 111 32 L143 15 139 -2 74 12 23 -1")
-                for i in range(8):
-                    x = 22 + 15 * i
-                    y = 17 - ((i - 3) * 0.9) ** 2
-                    h = 17 + 6 * (i % 3 == 0)
-                    path(SHINE, [x - 6, y + 3, x + 4, y - h, x + 9, y + 3], INK, 2)
-                    path(WHITE, [x - 4, y, x + 4, y - h + 3, x + 1, y])
-                path(STEEL, "-14 14 Q68 29 142 1 140 18 Q90 52 13 47 -17 36", INK, 3)
-                path("25304b", "-12 27 Q59 52 141 10 126 25 81 43 5 48")
-                path(GOLD, "-6 25 38 34 101 28 62 42 6 42", INK, 2)
-                path(WHITE, "33 33 83 29 54 34")
-                line(SHINE, 2, "11 18 Q77 26 140 3")
-                for x in (9, 23, 37, 51):
-                    line(INK, 3, [x, 32, x - 5, 41])
-                for x, y in [(118, 20), (70, 31)]:
-                    oval(INK, x, y, 3)
-                    oval(WHITE, x - 1, y - 1, 1)
+        with at(0, 0, 1, 0, side), at(0, 0, 1, gap):
+            path(INK, "-13 2 -12 34 Q37 60 111 32 L143 15 139 -2 74 12 23 -1")
+            for i in range(8):
+                x = 22 + 15 * i
+                y = 17 - ((i - 3) * 0.9) ** 2
+                h = 17 + 6 * (i % 3 == 0)
+                path(SHINE, [x - 6, y + 3, x + 4, y - h, x + 9, y + 3], INK, 2)
+                path(WHITE, [x - 4, y, x + 4, y - h + 3, x + 1, y])
+            path(STEEL, "-14 14 Q68 29 142 1 140 18 Q90 52 13 47 -17 36", INK, 3)
+            path("25304b", "-12 27 Q59 52 141 10 126 25 81 43 5 48")
+            path(GOLD, "-6 25 38 34 101 28 62 42 6 42", INK, 2)
+            path(WHITE, "33 33 83 29 54 34")
+            line(SHINE, 2, "11 18 Q77 26 140 3")
+            for x in (9, 23, 37, 51):
+                line(INK, 3, [x, 32, x - 5, 41])
+            for x, y in [(118, 20), (70, 31)]:
+                oval(INK, x, y, 3)
+                oval(WHITE, x - 1, y - 1, 1)
     if head:
         path(INK, "-44 -52 -11 -66 37 -53 69 -20 44 5 4 12 -36 32 -53 -5")
         path(RUST, "-53 -26 -34 -54 5 -61 49 -42 69 -25 8 -26 -29 8", INK, 3)
@@ -249,51 +248,50 @@ def guard(
         a = -degrees(atan2(dx - kx, dy - ky))
         with at(kx, ky, 1, a):
             leg(hypot(dx - kx, dy - ky), -a)
-    with at(0, 0, 1, lean):
-        with at(0, -111):
+    with at(0, 0, 1, lean), at(0, -111):
 
-            def arm(j):
-                ex, ey, x, y, r = arms[j]
-                sign = 1 if j else -1
-                if links and mode:
-                    chain((0, 111), (x, y), 92 + sin(t * 7 + j) * 26, 0.62)
-                limb((sign * 33, 5), (ex, ey), 22, True)
-                limb((ex, ey), (x, y), 18)
-                with at(x, y, 0.8, r):
-                    if mode and not (j and throw):
-                        jaw(opening, wind * 0.52)
-                    else:
-                        path(INK, "-12 -14 8 -20 25 -11 22 13 -6 16")
-                        for i in range(3):
-                            line(STEEL, 3, [7 + i * 5, -13, 5 + i * 5, 0])
+        def arm(j):
+            ex, ey, x, y, r = arms[j]
+            sign = 1 if j else -1
+            if links and mode:
+                chain((0, 111), (x, y), 92 + sin(t * 7 + j) * 26, 0.62)
+            limb((sign * 33, 5), (ex, ey), 22, True)
+            limb((ex, ey), (x, y), 18)
+            with at(x, y, 0.8, r):
+                if mode and not (j and throw):
+                    jaw(opening, wind * 0.52)
+                else:
+                    path(INK, "-12 -14 8 -20 25 -11 22 13 -6 16")
+                    for i in range(3):
+                        line(STEEL, 3, [7 + i * 5, -13, 5 + i * 5, 0])
 
-            arm(0)
-            path(
-                GOLD,
-                "-54 -3 -24 -20 19 -18 51 -4 48 37 32 82 42 101 -41 105 -34 60 -55 32",
-                INK,
-                4,
-            )
-            path(RUST, "-49 -5 -20 15 -29 37 13 78 -23 73 18 91 -36 96 -31 61 -50 31")
-            path("ffe090", "-43 -11 -14 -18 14 -13 43 -5 44 2 -12 -8")
-            path(INK, "0 1 28 -5 21 94 6 93")
-            path("222536", "-43 23 42 14 38 69 -35 76", INK, 3)
-            path("485066", "-40 25 35 18 19 25 -37 31")
-            line(ICE, 2, "-35 66 35 60")
-            line(WHITE, 4, "-18 42 -13 38 -13 56")
-            line(WHITE, 4, "5 55 14 38 10 35 2 36 0 43 9 44")
-            box(INK, -40, 93, 80, 19)
-            box(STEEL, -7, 96, 18, 12)
-            box(INK, -3, 99, 10, 6)
-            arm(1)
-            if mode:
-                with at(0, -58, 0.86, -8 + sin(4 * t) * 3):
-                    jaw(opening * 0.65, 0.6, True)
-            else:
-                with at(0, -62, 0.86, -3):
-                    face(t, blink)
-            with at(-3, -13):
-                scarf(t, wind)
+        arm(0)
+        path(
+            GOLD,
+            "-54 -3 -24 -20 19 -18 51 -4 48 37 32 82 42 101 -41 105 -34 60 -55 32",
+            INK,
+            4,
+        )
+        path(RUST, "-49 -5 -20 15 -29 37 13 78 -23 73 18 91 -36 96 -31 61 -50 31")
+        path("ffe090", "-43 -11 -14 -18 14 -13 43 -5 44 2 -12 -8")
+        path(INK, "0 1 28 -5 21 94 6 93")
+        path("222536", "-43 23 42 14 38 69 -35 76", INK, 3)
+        path("485066", "-40 25 35 18 19 25 -37 31")
+        line(ICE, 2, "-35 66 35 60")
+        line(WHITE, 4, "-18 42 -13 38 -13 56")
+        line(WHITE, 4, "5 55 14 38 10 35 2 36 0 43 9 44")
+        box(INK, -40, 93, 80, 19)
+        box(STEEL, -7, 96, 18, 12)
+        box(INK, -3, 99, 10, 6)
+        arm(1)
+        if mode:
+            with at(0, -58, 0.86, -8 + sin(4 * t) * 3):
+                jaw(opening * 0.65, 0.6, True)
+        else:
+            with at(0, -62, 0.86, -3):
+                face(t, blink)
+        with at(-3, -13):
+            scarf(t, wind)
 
 
 def skull(t, roar=0, glow=1):
@@ -386,10 +384,10 @@ def paw():
             path(WHITE, "-14 -8 Q-59 -12 -83 24 Q-53 0 -29 2")
 
 
-def beast(t, swipe=0, roar=0, bow=0):
+def beast(t, swipe=0, roar=0, bow=0, stride=0, recoil=0):
     # front three-quarter, facing left; shoulder origin
     for x, y in ((173, 46), (300, 13)):
-        with at(x, y):
+        with at(x, y, 1, (stride if x == 173 else -stride) + recoil):
             path(
                 FUR,
                 "-84 -60 30 -77 77 41 62 96 68 82 69 196 83 187 57 252 -71 246 -59 213 -34 200 -53 80",
@@ -417,12 +415,12 @@ def beast(t, swipe=0, roar=0, bow=0):
         INK,
         "-99 67 22 78 120 36 104 69 226 24 205 51 314 33 242 98 156 128 86 185 -35 160",
     )
-    with at(-97, 92, 1, -60 + sin(t * 5) * 5):
+    with at(-97, 92, 1, -60 + sin(t * 5) * 5 + stride - recoil * 0.57):
         path(FUR, "-188 -54 12 -78 99 -28 60 55 -129 66 -171 22", INK, 4)
         with at(-162, 0):
             paw()
     with at(-92, -16 + bow, 1.08, -17 + sin(5 * t) * 4):
-        skull(t, roar)
+        skull(t, roar, max(0.05, 1 + recoil / 50))
     with at(120, 5, 1, -69 + swipe * 81):
         path(
             FUR,

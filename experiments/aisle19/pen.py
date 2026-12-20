@@ -32,7 +32,7 @@ def point(x, y):
 def at(x=0, y=0, s=1, r=0, sy=None):
     global matrix
     old = matrix
-    a, b, c, d, e, f = old
+    a, b, c, d, _, _ = old
     u, v = cos(radians(r)), sin(radians(r))
     h = s if sy is None else sy
     matrix = (
@@ -146,4 +146,4 @@ def oval(col, x, y, a, b=None, edge=None, w=2):
 
 
 def alpha(c, x):
-    return c + ("%02x" % round(255 * max(0, min(1, x))))
+    return c + f"{round(255 * max(0, min(1, x))):02x}"

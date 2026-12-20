@@ -1,0 +1,7 @@
+python3 audit.py build/release
+unique programs, SVGs, pixel buffers 576 576 576
+total commands 3214075
+pasillo19.mp4 full decode OK 576 24/1 24.000000 24.000000
+pasillo19-manga.mp4 full decode OK 576 24/1 24.000000 24.000000
+isolated 253 matched, single-bit pixel change rejected
+exit=0

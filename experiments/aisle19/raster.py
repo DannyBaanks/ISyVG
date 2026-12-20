@@ -68,7 +68,7 @@ def paint(program, f):
     )
     bloom = cv2.resize(blur, (1280, 720))
     noise = np.random.default_rng(137 + f).integers(
-        -5, 6, size=(720, 1280, 1), dtype=np.int16
+        -3, 4, size=(720, 1280, 1), dtype=np.int16
     )
     return svg, np.clip(
         (rgb.astype(np.float32) + bloom) * shade + noise, 0, 255

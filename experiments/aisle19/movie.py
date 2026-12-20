@@ -21,7 +21,7 @@ from cast import (
     skull,
 )
 from pen import ICE, INK, WHITE, alpha, at, box, oval, path, point, program, start
-from store import aisle, burst, rush
+from store import aisle, burst, rush, smoke, stock
 
 SHOTS = (0, 60, 102, 138, 168, 210, 240, 269, 297, 324, 354, 384, 420, 457, 504, 576)
 FPS = 24
@@ -186,19 +186,18 @@ def frame(f):
         z = 4.6 - 2.77 * v
         aisle(t, 690, 496, -6, 1.4)
         box("20153785", 0, 0, 1280, 720)
-        with at(520, 307, z, -11 + 12 * v):
-            with at(0, 173):
-                guard(
-                    t,
-                    1,
-                    0,
-                    (
-                        (-78, 32, -140, 20 - 72 * v, 196),
-                        (76, 41, 146, 16 - 82 * v, -28),
-                    ),
-                    opening=6 + 25 * ease(171, 183, f) + 4 * bob,
-                    wind=1,
-                )
+        with at(520, 307, z, -11 + 12 * v), at(0, 173):
+            guard(
+                t,
+                1,
+                0,
+                (
+                    (-78, 32, -140, 20 - 72 * v, 196),
+                    (76, 41, 146, 16 - 82 * v, -28),
+                ),
+                opening=6 + 25 * ease(171, 183, f) + 4 * bob,
+                wind=1,
+            )
         rush(t, (587, 288), 67, ICE, 230 + 202 * v)
         if f < 184:
             box(alpha("feefbd", 1 - ease(168, 174, f)), 0, 0, 1280, 720)
@@ -210,7 +209,7 @@ def frame(f):
         x = 1116 - 368 * run
         ground(x, 606, 325)
         with at(x, 324 - 109 * sin(u * pi), 1.23, 5 - 14 * run):
-            beast(t, 0.32 + 0.47 * run, 1, -47)
+            beast(t, 0.32 + 0.47 * run, 1, -47, 31 * sin(u * pi * 2), 24 * sin(u * pi))
         with at(129 + run * 142, 470 + 22 * run, 1.04):
             guard(
                 t,
@@ -221,6 +220,7 @@ def frame(f):
                 35,
                 1,
             )
+        stock(u * 1.2, 12)
         trails(t)
     elif f < 269:  # Impact at the tips of the teeth
         v = ease(240, 248, f)
@@ -230,10 +230,21 @@ def frame(f):
             box("1f172e77", -50, -50, 1380, 820)
             with at(1298 - 247 * v, 160 + 19 * bob, 1.83, 6):
                 skull(t, 0.92)
-            with at(128 + 190 * v, 579 - 147 * v, 2.42, -16):
+            recoil = ease(251, 269, f)
+            with at(
+                128 + 190 * v - 157 * recoil,
+                579 - 147 * v + 86 * recoil,
+                2.42,
+                -16 - 14 * recoil,
+            ):
                 limb((-240, 0), (0, 0), 26)
                 jaw(34 - 13 * ease(246, 249, f), 0.95)
-            with at(1199 - 291 * v, 300 + 48 * v, 2.42, -9):
+            with at(
+                1199 - 291 * v - 67 * recoil,
+                300 + 48 * v + 71 * recoil,
+                2.42,
+                -9 - 11 * recoil,
+            ):
                 path(FUR, "-23 -56 210 -77 277 68 0 55", INK, 4)
                 paw()
             rush(t, (630, 342), 99, WHITE, 158)
@@ -253,6 +264,7 @@ def frame(f):
                 18,
                 1,
             )
+        stock((f - 269) / 24 + 0.19, 14, 0.71)
         burst((f - 269) / 24, 802 - 418 * u, 580, 0.89, 74)
         if f < 284:
             trails(t, 37)
@@ -314,15 +326,23 @@ def frame(f):
     elif f < 420:  # Sling
         v = (f - 384) / 36
         x = 820 - 226 * v
-        y = 295 - 137 * sin(pi * v) + 117 * v
+        y = 295 - 650 * v + 767 * v * v
         aisle(t, 618 + 384 * v, 378, 9 - 27 * v, 1.39)
         with at(x, y, 1.18, -12 - v * 150):
-            beast(t, 0.64 + 0.14 * v, 0.98, -59 + v * 48)
+            beast(
+                t,
+                0.64 + 0.14 * v,
+                0.98,
+                -59 + v * 48,
+                33 * sin(pi * 2 * v),
+                -42 * sin(pi * v),
+            )
             with at(120, 5, 1, -69 + (0.64 + 0.14 * v) * 81):
                 end = point(-339, 0)
         chain((-80, 690), end, 12 + 94 * v, 1.22)
         with at(*end, 1, -51 * v):
             jaw(13, 0.6)
+        stock(v * 1.25, 10, 1.3)
         rush(t, (523, 336), 115, WHITE, 185)
     elif f < 457:  # Shattered tiles
         age = f - 420
@@ -334,13 +354,22 @@ def frame(f):
             with at(
                 674, 415 - 41 * pulse(f, 420, 425, 434) + 17 * u, 1.1, -162 + u * 7
             ):
-                beast(t, 0.92 - 0.45 * u, 0.92 - 0.9 * u)
+                beast(
+                    t,
+                    0.92 - 0.45 * u,
+                    0.92 - 0.9 * u,
+                    14 * u,
+                    28 * sin(age * 0.51) * (1 - u),
+                    -45 * u,
+                )
             for s in (1, -1):
                 with at(558, 576, s, 0, 1):
                     path(
                         INK,
                         "0 0 227 -21 163 12 432 47 270 40 315 97 223 41 114 21 173 -8",
                     )
+            smoke(age / 24)
+            stock(age / 24, 17, 0.88)
             shock(f, 516, 540, age)
     elif f < 504:  # Retrieve
         v = ease(457, 489, f)
@@ -360,6 +389,9 @@ def frame(f):
         up = ease(507, 528, f)
         aisle(t, 700, 584 - 59 * v, -4 + v * 4, 1.34)
         box("240d2d57", 0, 0, 1280, 720)
+        # Emergency light spills over the damaged aisle.
+        box(alpha("da1a25", 0.13 + 0.08 * sin(t * 6)), 0, 0, 1280, 720)
+        stock(2.12, 17, 0.88)
         with at(617, 771 - 193 * v, 2.55 - 0.93 * v, 4 - 6 * v):
             guard(
                 t,

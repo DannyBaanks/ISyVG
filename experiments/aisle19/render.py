@@ -108,7 +108,7 @@ def main():
                 "-preset",
                 "fast",
                 "-crf",
-                "15",
+                "17",
                 "-pix_fmt",
                 "yuv420p",
                 "-c:a",
@@ -177,10 +177,14 @@ def main():
                 "error",
                 "-i",
                 str(out / "pasillo19.mp4"),
+                "-framerate",
+                str(FPS),
+                "-loop",
+                "1",
                 "-i",
                 str(out / "vinetas.png"),
                 "-filter_complex",
-                "[0:v][1:v]vstack=inputs=2[v]",
+                "[0:v][1:v]vstack=inputs=2:shortest=1[v]",
                 "-map",
                 "[v]",
                 "-map",
@@ -192,7 +196,7 @@ def main():
                 "-threads",
                 "5",
                 "-crf",
-                "16",
+                "18",
                 "-preset",
                 "fast",
                 "-pix_fmt",
@@ -203,6 +207,30 @@ def main():
             ],
             check=True,
         )
+        for name in ("pasillo19.mp4", "pasillo19-manga.mp4"):
+            video = json.loads(
+                subprocess.check_output(
+                    [
+                        "ffprobe",
+                        "-v",
+                        "error",
+                        "-select_streams",
+                        "v:0",
+                        "-show_entries",
+                        "stream=nb_frames,r_frame_rate,duration",
+                        "-of",
+                        "json",
+                        str(out / name),
+                    ]
+                )
+            )["streams"][0]
+            if (
+                int(video["nb_frames"]),
+                video["r_frame_rate"],
+                float(video["duration"]),
+            ) != (n, f"{FPS}/1", n / FPS):
+                raise ValueError(f"Timing mismatch {name} {video}")
+            print(name, video)
     print(
         "verified" if args.verify else "rendered",
         len(rows),

@@ -198,3 +198,62 @@ def burst(t, x, y, power=1, n=65):
                             1,
                         )
                         blade(-9, -6, 3, 22, 2, WHITE)
+
+
+def stock(age, count, strength=1):
+    """Dislodged boxes. Integrate a parabolic fall and damped rebounds."""
+    rng = Random(116)
+    for i in range(count):
+        s = (-1, 1)[i % 2]
+        start_x = rng.uniform(0, 135) if s == 1 else rng.uniform(1145, 1280)
+        start_y = rng.uniform(22, 375)
+        dx = rng.uniform(130, 480) * strength
+        dy = rng.uniform(210, 542) * strength
+        scale = rng.uniform(0.55, 1.34)
+        floor = rng.uniform(565, 665)
+        t = age - rng.uniform(0, 0.39)
+        col = rng.choice(["db4b36", "297ca2", "f89634", "1fa69b"])
+        if t < 0:
+            continue
+        hit = (dy + (dy * dy + 4 * 841 * (floor - start_y)) ** 0.5) / 1682
+        bounce = t - hit
+        x = start_x + s * dx * (min(hit, t) + min(0.55, max(0, bounce)) * 0.42)
+        y = start_y - dy * t + 841 * t * t
+        angle = s * min(t, hit) * (138 + dx)
+        if bounce > 0:
+            speed = (1682 * hit - dy) * 0.31
+            y = floor + min(0, -speed * bounce + 841 * bounce * bounce)
+            angle += (round(angle / 90) * 90 - angle) * min(1, bounce * 3)
+        if y > floor - 90:
+            oval("100b2957", x, floor + 30, scale * 39, 6)
+        with at(x, y, scale, angle):
+            path(col, "-19 -29 15 -29 15 29 -19 29", INK, 2)
+            path("302238", "15 -29 26 -23 26 26 15 29", INK, 2)
+            path("fff3b2", "-19 -27 13 -27 13 -21 -19 -19")
+            path("fff0c0", "-19 -4 13 -14 13 -1 -19 9")
+            oval(INK, 0, 4, 10, 10)
+            blade(-7, 8, -34, 17, 4, WHITE)
+            line("ffefd4", 1.3, "-13 21 7 21")
+
+
+def smoke(t):
+    rng = Random(422)
+    for s in (-1, 1):
+        for i in range(11):
+            v = rng.uniform(138, 680)
+            p = t - rng.random() * 0.32
+            if p < 0:
+                continue
+            x = 566 + s * (95 + v * (1 - (1 - p * 0.65) ** 3))
+            y = 593 - p * rng.uniform(22, 95)
+            r = rng.uniform(41, 99) * min(1, p * 6)
+            if r > 0:
+                oval(alpha("bde2ed", 0.38 * max(0, 1 - p * 0.79)), x, y, r, r * 0.61)
+                blade(
+                    x,
+                    y - r * 0.52,
+                    0 if s == 1 else 180,
+                    r * 1.75,
+                    4,
+                    alpha("faffec", 0.38 * (1 - p)),
+                )
