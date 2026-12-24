@@ -35,6 +35,8 @@ def casos_locales():
     known = {h for c in casos_repo() for h in c["espera"]}
     for rec in fallos.crudo():
         for h in want.get(rec["run"], ()):
+            if h.startswith("MOTOR:"):
+                continue  # about this computer, not about the scene
             if h not in known and isinstance(rec.get("cruda"), dict) and "cosas" in rec["cruda"]:
                 yield {"caso": re.sub(r"\W+", "-", h).strip("-").lower()[:60], "espera": [h], "fase": idx[h]["fase"], "veces": idx[h]["veces"],
                        "curas": idx[h]["curas"], "escena": rec["cruda"], "origen": "local"}

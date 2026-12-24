@@ -6,10 +6,11 @@
 The pen (isyvg.core) stays as it is; here it is one more material: a drawing
 goes inside a frame that stands on the table. See docs/escenas/DISENO.md.
 
-Engines: Bob first, Blender (Cycles) as fallback. motor="auto" is the
-default; "bob" and "blender" force one. ISYVG_MOTOR sets the default and
-ISYVG_BOB the Bob binary path. A fallback is always announced with a MOTOR
-notice and recorded; it never happens silently.
+Engines: with motor="auto", the default, Bob paints the quick pictures
+(calidad="rapida") and Blender (Cycles) the final ones, because Bob is much
+faster but its colors differ. "bob" and "blender" force one. ISYVG_MOTOR sets
+the default and ISYVG_BOB the Bob binary path. If Bob cannot paint a quick
+picture Blender does, always with a MOTOR notice that is also recorded.
 """
 
 from __future__ import annotations
@@ -48,17 +49,17 @@ def _motor(motor):
 
 
 def _pintar(plano, salida, calidad, hilos, motor):
-    """Bob first, Blender second. Returns (engine report, notices)."""
+    """Bob for quick pictures, Blender for the rest. Returns (engine report, notices)."""
     from . import bob, cycles
     from .cycles import MotorError
-    if motor == "blender":
+    if motor == "blender" or (motor == "auto" and calidad != "rapida"):
         return cycles.tirar(plano, salida, calidad, hilos) | {"motor": "blender"}, []
     if motor == "bob":
         # Explicit means explicit: no binary, actionable error, no paint.
         return bob.tirar(plano, salida, calidad, hilos), []
     if not bob.encontrar():
         aviso = Problema("MOTOR", "motor",
-                         "No hay binario de Bob: pintó Blender, el motor de respaldo. "
+                         "No hay binario de Bob: pintó Blender, que tarda más. "
                          + bob.INSTALAR, "MOTOR:sin_bob")
         return cycles.tirar(plano, salida, calidad, hilos) | {"motor": "blender"}, [aviso]
     try:
@@ -113,6 +114,7 @@ def _correr(que, raw, salida=None, calidad="normal", hilos=None, nombre=None, mo
                 out.foto = Path(salida)
                 out.motor, motor_avisos = _pintar(plano, out.foto, calidad, hilos, motor)
                 run.extra["motor"] = out.motor  # the notebook records who painted
+                run.fallos(motor_avisos)
                 notas = notas + motor_avisos
                 out.avisos = notas
                 run.fase("medir")
@@ -154,7 +156,8 @@ def revisar(raw, **kw) -> Informe:
 def foto(raw, salida, calidad="normal", motor=None, **kw) -> Informe:
     """Solve, look, draw to a PNG and measure the real pixels.
 
-    motor: "auto" (Bob first, Blender fallback), "bob" or "blender".
+    motor: "auto" (Bob for calidad="rapida", Blender for the rest), "bob" or
+    "blender".
     """
     return _correr("foto", raw, salida, calidad, motor=motor, **kw)
 

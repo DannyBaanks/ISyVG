@@ -84,8 +84,8 @@ def palabras():
             "                    Entre dos centros va al menos la suma de sus medios anchos (plato y taza: 18). Anchos usuales: " + ", ".join(f"{k} {n}" for k, n in ANCHOS.items()) + ". Si dudas, usa junto_a",
             "  nada            se acomoda sola en el hueco más cercano; suele quedar bien",
             "  Si son varias cosas, deja de 1 a 5 cm entre ellas y júntalas a una principal. Lo alto va atrás y lo chico adelante",
-            "", "MOTOR: pinta Bob primero y Blender es el respaldo (motor auto). Sin binario de Bob",
-            "  se pinta con Blender y se avisa. ISYVG_BOB apunta al binario, ISYVG_MOTOR fija el motor",
+            "", "MOTOR: «--calidad rapida» sale con Bob, para probar; normal y fina, con Blender. Los colores de Bob",
+            "  no son los finales. Si Bob no puede, pinta Blender y avisa. ISYVG_BOB apunta al binario, ISYVG_MOTOR fija el motor",
             "", PLUMA]
     return "\n".join(out)
 
@@ -110,7 +110,7 @@ def main(argv=None):
             p.add_argument("--calidad", choices=("rapida", "normal", "fina"), default="normal")
             p.add_argument("--hilos", type=int)
             p.add_argument("--motor", choices=("auto", "bob", "blender"),
-                           help="auto: Bob primero, Blender de respaldo (defecto; ISYVG_MOTOR)")
+                           help="auto: Bob para rapida, Blender para lo demás (defecto; ISYVG_MOTOR)")
     sub.add_parser("palabras", help="todo el vocabulario")
     p = sub.add_parser("fallos", help="lo que el sistema ha anotado solo")
     p.add_argument("--rehacer", action="store_true", help="vuelve a armar el índice desde lo crudo")

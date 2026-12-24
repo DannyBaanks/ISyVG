@@ -57,15 +57,16 @@ Las escenas están en `examples/escenas/`, junto con `desayuno.json` ([foto](doc
 
 ### Cómo pintar una
 
-Pinta **Bob primero** y [Blender](https://www.blender.org/download/) es el respaldo. Bob es un trazador de luz de un solo archivo, sin dependencias; Blender se usa sin abrir ventana y con el procesador, no con la tarjeta de video (probado en Linux con Blender 5.3.1). Para poner dibujos en un cuadro también hace falta librsvg.
+Las fotos finales las pinta [Blender](https://www.blender.org/download/) y las rápidas (`--calidad rapida`) **Bob**, un trazador de luz de un solo archivo, sin dependencias. Bob tarda y ocupa mucho menos, pero sus colores no son los mismos: sirve para probar, no para comparar con las fotos de aquí. Blender se usa sin abrir ventana y con el procesador, no con la tarjeta de video (probado en Linux con Blender 5.3.1). Para poner dibujos en un cuadro también hace falta librsvg.
 
-Bob no viene en el repositorio ni se descarga solo. Se instala desde sus [releases](https://github.com/Bndrwe/bob/releases): descarga el binario de tu sistema y `SHA256SUMS`, verifica con `sha256sum -c SHA256SUMS` y deja el binario como `bob` en tu PATH o apunta `ISYVG_BOB` a su ruta. Sin Bob todo sigue funcionando: pinta Blender y el aviso `MOTOR` dice por qué. Con `--motor bob` o `--motor blender` fuerzas uno; `ISYVG_MOTOR` fija el defecto.
+Bob no viene en el repositorio ni se descarga solo. Se instala desde sus [releases](https://github.com/Bndrwe/bob/releases): descarga el binario de tu sistema y `SHA256SUMS`, verifica con `sha256sum -c SHA256SUMS` y deja el binario como `bob` en tu PATH o apunta `ISYVG_BOB` a su ruta. Sin Bob todo sigue funcionando: las rápidas también las pinta Blender y el aviso `MOTOR` dice por qué. Los dos usan la mitad de los núcleos; `--hilos` lo cambia. Con `--motor bob` o `--motor blender` fuerzas uno; `ISYVG_MOTOR` fija el defecto.
 
 ```bash
 pip install -e ".[escenas]"                       # numpy y Pillow
 python3 -m isyvg.escenas palabras                 # la guía completa: piezas, materiales, luces, cámaras
 python3 -m isyvg.escenas revisar mi_escena.json   # qué se ve y qué no, sin pintar
-python3 -m isyvg.escenas foto mi_escena.json -o foto.png          # Bob si está, si no Blender
+python3 -m isyvg.escenas foto mi_escena.json -o prueba.png --calidad rapida   # con Bob, para probar
+python3 -m isyvg.escenas foto mi_escena.json -o foto.png                       # con Blender, la final
 python3 -m isyvg.escenas corpus --motor bob       # el corpus pintado de verdad en Bob
 ```
 

@@ -1,8 +1,10 @@
-"""The way out to pixels, first choice: Bob, a 1.25 MB path tracer.
+"""The way out to pixels for quick pictures: Bob, a 1.25 MB path tracer.
 
 Same contract as cycles.py: a solved Plano in, a PNG out, plus what the
-engine reported. The mesh is the exact one revision measures (formas.hacer,
-coarse), exported as OBJ per part; Bob only puts material, light and camera.
+engine reported. The mesh is the fine one, the same Blender gets, exported as
+OBJ per part (the coarse one is only for measuring: its flat faces show in the
+picture); Bob only puts material, light and camera. Its colors do not match
+Cycles yet, so auto keeps it for calidad="rapida".
 Calibrations from the corpus run: Bob's aperture is a diameter in metres,
 not an f-stop; exposure is measured like Cycles (small picture first, aim
 at the light's expo); the golden-hour wall has no visible_shadow in Bob,
@@ -44,46 +46,31 @@ def encontrar():
          if p.is_file() and os.access(p, os.X_OK)), None)
 
 
+def mitad():
+    """Half the cores, like Cycles: the person is using this computer."""
+    return max(1, (os.cpu_count() or 2) // 2)
+
+
 # ------------------------------------------------------------------ mesh out
 def _obj(path, verts, caras, uv=None):
     """OBJ with duplicate vertices welded (lathe centre rings), so Bob
-    sees closed solids where the shape is closed."""
-    remap, uniq, uvs, grid = [], [], [], {}
-    cell = 3e-5
-    for i, v in enumerate(verts):
-        base = tuple(int(float(v[k]) // cell) for k in range(3))
-        hit = None
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for dz in (-1, 0, 1):
-                    for j in grid.get((base[0] + dx, base[1] + dy, base[2] + dz), ()):
-                        u = uniq[j]
-                        if (max(abs(float(v[k]) - float(u[k])) for k in range(3)) < cell
-                                and (uv is None or max(abs(float(uv[i][k]) - float(uvs[j][k]))
-                                                       for k in range(2)) < 1e-6)):
-                            hit = j
-                            break
-                    if hit is not None:
-                        break
-                if hit is not None:
-                    break
-            if hit is not None:
-                break
-        if hit is None:
-            hit = len(uniq)
-            uniq.append(v)
-            if uv is not None:
-                uvs.append(uv[i])
-            grid.setdefault(base, []).append(hit)
-        remap.append(hit)
-    lines = [f"v {x:.6f} {y:.6f} {z:.6f}" for x, y, z in uniq]
+    sees closed solids where the shape is closed. Two vertices are the same
+    when they would be written the same, to the micrometre."""
+    todo = np.asarray(verts, float) if uv is None else np.hstack([verts, uv])
+    todo = np.round(todo, 6) + 0.0  # + 0.0: no "-0.000000"
+    _, primero, quien = np.unique(todo, axis=0, return_index=True, return_inverse=True)
+    orden = np.argsort(primero)  # keep the order they came in
+    puesto = np.empty_like(orden)
+    puesto[orden] = np.arange(len(orden))
+    uniq, remap = todo[primero[orden]], (puesto[quien.reshape(-1)] + 1).tolist()
+    lines = ["v %.6f %.6f %.6f" % tuple(v) for v in uniq[:, :3].tolist()]
     if uv is not None:
-        lines += [f"vt {u:.6f} {v:.6f}" for u, v in uvs]
-    for f in caras:
-        idx = list(dict.fromkeys(remap[int(i)] for i in f))
+        lines += ["vt %.6f %.6f" % tuple(v) for v in uniq[:, 3:].tolist()]
+    pon = "{0}/{0}".format if uv is not None else str
+    for f in caras.tolist() if isinstance(caras, np.ndarray) else caras:
+        idx = list(dict.fromkeys(remap[i] for i in f))
         if len(idx) >= 3:
-            lines.append("f " + " ".join(f"{i + 1}/{i + 1}" if uv is not None else str(i + 1)
-                                          for i in idx))
+            lines.append("f " + " ".join(map(pon, idx)))
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -206,8 +193,9 @@ def _luces(plano):
     return out
 
 
-def traducir(plano, outdir, size=(640, 400), spp=32, exposure=None, pipe_name="escena.pipe"):
-    """Plano -> (pipe path, {part name: cosa id}). Meshes land beside it."""
+def traducir(plano, outdir, size=(640, 400), spp=32, exposure=None, pipe_name="escena.pipe", hilos=None):
+    """Plano -> (pipe path, {part name: cosa id}). Meshes land beside it, and
+    those already there are reused: they do not depend on size or exposure."""
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     lines = [f"# Plano ISyVG -> Bob: {plano.nombre} lugar={plano.lugar} "
@@ -218,11 +206,13 @@ def traducir(plano, outdir, size=(640, 400), spp=32, exposure=None, pipe_name="e
         imagen = None
         if cosa.dibujo:
             imagen = f"lamina{i}.png"
-            _lamina(cosa.dibujo, out / imagen)  # same librsvg print as Cycles
-        for j, p in enumerate(malla(cosa, False)):  # coarse: fine costs OBJ text
+            if not (out / imagen).exists():
+                _lamina(cosa.dibujo, out / imagen)  # same librsvg print as Cycles
+        for j, p in enumerate(malla(cosa, True)):
             name = f"c{i}__{p.papel}{j}"
             duenos[name] = cosa.id
-            _obj(out / f"{name}.obj", p.verts, p.caras, p.uv)
+            if not (out / f"{name}.obj").exists():
+                _obj(out / f"{name}.obj", p.verts, p.caras, p.uv)
             lines.append(f'{name} = load("{name}.obj") | smooth(35) | '
                          f"{_mat_papel(p.papel, cosa, imagen, plano.luz)}")
     lines += _luces(plano)
@@ -233,7 +223,8 @@ def traducir(plano, outdir, size=(640, 400), spp=32, exposure=None, pipe_name="e
     lines.append(f"camera({ojo}, {mira}, fov={fov_v:.3f}, "
                  f"aperture={plano.lente / plano.apertura / 1000:.5f}, focus={plano.enfoque:.4f})")
     exp = "" if exposure is None else f", exposure={exposure}"
-    lines.append(f"render(size={size}, spp={spp}, seed=19, ground=false, tonemap=agx{exp})")
+    lines.append(f"render(size={size}, spp={spp}, seed=19, ground=false, tonemap=agx, "
+                 f"threads={hilos or mitad()}{exp})")
     pipe = out / pipe_name
     pipe.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return pipe, duenos
@@ -248,8 +239,11 @@ def _correr_bob(exe, pipe, png, limite, visibility=True):
     cmd.append(pipe.name)
     log = pipe.with_suffix(".log")
     with log.open("wb") as fh:
-        proc = subprocess.Popen(cmd, cwd=pipe.parent, stdout=fh, stderr=subprocess.STDOUT,
-                                start_new_session=True, preexec_fn=_hijo)
+        try:
+            proc = subprocess.Popen(cmd, cwd=pipe.parent, stdout=fh, stderr=subprocess.STDOUT,
+                                    start_new_session=True, preexec_fn=_hijo)
+        except OSError as e:  # wrong architecture, half a download, no permission
+            raise MotorError("BOB_NO_ABRE", f"{exe} no abre en esta computadora ({e.strerror or e})") from None
         try:
             proc.wait(timeout=limite)
         except BaseException as e:
@@ -269,18 +263,25 @@ def _correr_bob(exe, pipe, png, limite, visibility=True):
     return data
 
 
+def _abrir(path):
+    try:
+        return Image.open(path).convert("RGB")
+    except OSError as e:  # missing or broken picture
+        raise MotorError("BOB_FALLO", f"Bob no dejó bien {path.name}: {type(e).__name__}") from None
+
+
 def _mean_lin(path):
-    a = np.asarray(Image.open(path).convert("RGB")).astype(float) / 255
+    a = np.asarray(_abrir(path)).astype(float) / 255
     lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
     return float((lin @ [0.2126, 0.7152, 0.0722]).mean())
 
 
-def _exposicion(exe, plano, tmp, limite):
+def _exposicion(exe, plano, tmp, limite, hilos=None):
     """Like Cycles: a small picture first, exposure aimed at the light."""
     target = LUCES[plano.luz]["expo"] * EXPO_LUGAR.get(plano.lugar, 1)
     exp = 0.0
     for _ in range(3):
-        pipe, _ = traducir(plano, tmp, size=(160, 100), spp=8, exposure=exp, pipe_name="medir.pipe")
+        pipe, _ = traducir(plano, tmp, size=(160, 100), spp=8, exposure=exp, pipe_name="medir.pipe", hilos=hilos)
         _correr_bob(exe, pipe, "medir.png", limite, visibility=False)
         ajuste = math.log2(target / max(_mean_lin(tmp / "medir.png"), 1e-5))
         exp = round(exp + ajuste, 3)
@@ -290,10 +291,7 @@ def _exposicion(exe, plano, tmp, limite):
 
 
 def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
-    """Render to `salida` with Bob. Returns what the engine reported.
-
-    `hilos` is accepted for the shared contract; Bob uses every core.
-    """
+    """Render to `salida` with Bob. Returns what the engine reported."""
     size, samples = CALIDAD[calidad]
     exe = encontrar()
     if not exe:
@@ -301,12 +299,10 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
                                     "con motor=auto se pinta con Blender")
     with tempfile.TemporaryDirectory(prefix="isyvg-bob-") as tmp:
         tmp = Path(tmp)
-        exp = _exposicion(exe, plano, tmp, limite)
-        pipe, duenos = traducir(plano, tmp, size=size, spp=samples, exposure=exp)
+        exp = _exposicion(exe, plano, tmp, limite, hilos)
+        pipe, duenos = traducir(plano, tmp, size=size, spp=samples, exposure=exp, hilos=hilos)
         data = _correr_bob(exe, pipe, "foto.png", limite)
-        foto = tmp / "foto.png"
-        if not foto.is_file():
-            raise MotorError("BOB_FALLO", "Bob no dejó foto.png")
+        foto = _abrir(tmp / "foto.png")
         visibilidad = {}
         for parte, v in (data.get("visibility", {}).get("parts") or {}).items():
             cid = duenos.get(parte)
@@ -323,7 +319,7 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
         fd, part = tempfile.mkstemp(dir=salida.parent, prefix=salida.name + ".", suffix=".part")
         os.close(fd)
         try:
-            Image.open(foto).convert("RGB").save(part, "PNG")  # no engine metadata
+            foto.save(part, "PNG")  # converted: no engine metadata
             os.replace(part, salida)
         except BaseException:
             Path(part).unlink(missing_ok=True)
