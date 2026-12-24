@@ -6,6 +6,8 @@ Funciona como una pizarra mágica: el modelo (o una persona) conoce el tamaño d
 
 Hereda el contrato del pincel raster de FLOW (`FLOW/flow/paint/painter.py`): si algo falla, se rechaza el programa entero sin escribir nada, y el mismo programa produce siempre los mismos bytes.
 
+Encima de la pluma hay un [SDK de escenas](#escenas-fotos-con-materia-y-luz): una lista corta de cosas sobre una mesa se vuelve una foto, con materiales, luz y cámara.
+
 ## Ejemplos
 
 Los dos dibujos se generan con un script de Python que solo escribe texto ISyVG; el motor hace todo el trazado y el SVG sale determinista.
@@ -36,10 +38,91 @@ Los tiempos no quedaron registrados: no hay cronómetro en las sesiones, así qu
 
 Los colores transparentes se pintan como sólidos en el preview porque el rasterizador de ImageMagick (MSVG) ignora la opacidad; el SVG sí la conserva.
 
+## Escenas: fotos con materia y luz
+
+La pluma dibuja trazos planos. El SDK de escenas (`isyvg/escenas`) sirve para lo que un trazo no puede: algo de vidrio, una sombra, la luz de una vela. Dices qué hay en la mesa y de dónde viene la luz, y sale un PNG. Un dibujo ISyVG puede ir ahí, impreso dentro de un cuadro.
+
+<table>
+<tr>
+<td align="center"><img src="docs/escenas/img/cuadro.jpg" width="400" alt="Un cuadro con una casa dibujada en ISyVG, entre una vela y una taza turquesa"><br><sub><b>cuadro</b>: el dibujo es <code>casa.isyvg</code></sub></td>
+<td align="center"><img src="docs/escenas/img/noche.jpg" width="400" alt="Una vela encendida junto a dos libros y una taza de barro, de noche"><br><sub><b>noche</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/escenas/img/dorada.jpg" width="400" alt="Botella de té, cuenco con leche y naranja sobre mármol, con luz de atardecer"><br><sub><b>dorada</b></sub></td>
+<td align="center"><img src="docs/escenas/img/metales.jpg" width="400" alt="Caja de cobre, esfera de oro y esfera de vidrio sobre un cilindro de mármol"><br><sub><b>metales</b></sub></td>
+</tr>
+</table>
+
+Las escenas están en `examples/escenas/`, junto con `desayuno.json` ([foto](docs/escenas/img/desayuno.jpg)).
+
+### Cómo pintar una
+
+Hace falta [Blender](https://www.blender.org/download/). Se usa sin abrir ventana y pinta con el procesador, no con la tarjeta de video. Está probado en Linux con Blender 5.3.1. Para poner dibujos en un cuadro también hace falta librsvg.
+
+```bash
+pip install -e ".[escenas]"                       # numpy y Pillow
+python3 -m isyvg.escenas palabras                 # la guía completa: piezas, materiales, luces, cámaras
+python3 -m isyvg.escenas revisar mi_escena.json   # qué se ve y qué no, sin pintar
+python3 -m isyvg.escenas foto mi_escena.json -o foto.png
+```
+
+Una escena es un JSON:
+
+```json
+{
+ "lugar": "mesa_madera",
+ "luz": "ventana",
+ "cosas": [
+  {"pieza": "libro", "color": "azul", "giro": 18},
+  {"pieza": "taza", "contenido": "cafe", "sobre": "libro"},
+  {"pieza": "naranja", "junto_a": "libro"}
+ ]
+}
+```
+
+Tú eliges las cosas y dónde van. El SDK pone las medidas reales, el encuadre, el enfoque y la exposición. Si algo no cabe, flota o no existe, contesta `DENY` y dice cómo arreglarlo. Si sale pero quedó tapado, chico o quemado, avisa.
+
+Desde Python: `from isyvg.escenas import foto, revisar`.
+
+### Los fallos se anotan solos
+
+Cada corrida se guarda en `~/.local/share/isyvg/fallos/`: la escena, qué falló y, cuando la misma escena vuelve a correr bien, qué cambio la arregló. La siguiente vez, el mensaje de ese fallo ya trae lo que funcionó antes. Nadie tiene que reportar nada, y también se anota si el proceso murió a la mitad.
+
+Eso se queda en tu computadora; no se manda a ningún lado. `python3 -m isyvg.escenas fallos` lo muestra, `ISYVG_FALLOS=/otra/ruta` lo mueve y `ISYVG_FALLOS=no` lo apaga.
+
+Los casos de `isyvg/escenas/corpus/` son otra cosa: vienen con el repositorio y `python3 -m isyvg.escenas corpus` los vuelve a correr.
+
+### Probado con otros modelos
+
+La idea es que un modelo pequeño llegue a una buena imagen con solo leer la guía. Se la dimos a Qwen 4 (35B), DeepSeek 4.1 Flash y GLM 5.3, con los mismos seis pedidos. No veían las fotos y nadie retocó sus escenas.
+
+<table>
+<tr>
+<td align="center"><img src="docs/escenas/img/qwen4-gato.jpg" width="400" alt="Taza de leche frente a un cuadro con un gato dormido dibujado en ISyVG"><br><sub><b>Qwen 4</b>: «un gato dormido junto a una taza de leche». No hay gatos en el SDK, así que lo dibujó</sub></td>
+<td align="center"><img src="docs/escenas/img/qwen4-escritorio.jpg" width="400" alt="Pila de libros, café y un cuadro con una parábola"><br><sub><b>Qwen 4</b>: el escritorio de alguien que estudia matemáticas</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/escenas/img/deepseek41-desayuno.jpg" width="400" alt="Desayuno visto desde arriba, con dos tazas y un cuenco de naranjas"><br><sub><b>DeepSeek 4.1</b>: un desayuno de domingo desde arriba</sub></td>
+<td align="center"><img src="docs/escenas/img/glm53-escritorio.jpg" width="400" alt="Tres libros, café y un cuadro con una gráfica"><br><sub><b>GLM 5.3</b>: el mismo escritorio</sub></td>
+</tr>
+</table>
+
+Estas son de las mejores, y sus escenas están en `examples/escenas/de-otros-modelos/`. En total, con la primera guía llegaron a foto 16 de 18 pedidos, y con la guía corregida, 18 de 18. Llegar a foto no es lo mismo que salir bien: dos gatos apenas se reconocían y a dos fotos de producto les agregaron cosas que nadie pidió. Después se corrigió la guía otra vez y se repitió solo la foto de producto, que salió limpia en los tres.
+
+Es una corrida por pedido, y la guía se corrigió viendo esos mismos pedidos. Con pedidos nuevos no está medido.
+
+### Lo que no hace
+
+- Solo hay cosas de mesa: tazas, vasos, botellas, platos, cuencos, libros, velas, naranjas, cuadros y formas simples. No hay gente, animales, plantas, cuartos ni exteriores.
+- Sabe si algo quedó tapado o fuera del cuadro, pero no si la foto es fea o si le sobran cosas.
+- La misma escena da el mismo PNG en la misma computadora. En otra, o con otro Blender, no está comprobado.
+
+El diseño está en [docs/escenas/DISENO.md](docs/escenas/DISENO.md) y los casos en [docs/escenas/CORPUS.md](docs/escenas/CORPUS.md).
+
 ## Uso rápido
 
 ```bash
-pip install -e .            # sin dependencias; pytest para las pruebas
+pip install -e .            # la pluma, sin dependencias; pytest para las pruebas
 isyvg run examples/casa.isyvg -o casa.svg
 isyvg check examples/casa.isyvg          # valida y muestra el estado (cursor, paths, bbox)
 python3 -m pytest -q                     # pruebas
@@ -100,6 +183,8 @@ Cualquier fallo aborta todo y no se emite nada: `DENY <CÓDIGO> line <n>: <detal
 - **G4** SVG de referencia (`tests/golden/`).
 - **G5** SVG válido con IDs únicos.
 - **G7** adaptador de FLOW con `tests/fixtures/vortex.trace.json`, copiado byte a byte de FLOW (SHA-256 en `SHA256SUMS.txt`).
+
+`tests/test_escenas.py` (hacen falta numpy y Pillow): el vocabulario, los casos del corpus, el registro de fallos y que la guía solo enseñe cosas que funcionan. Las que pintan de verdad se saltan solas; `ISYVG_FOTO=1` las corre.
 
 `tests/test_gates_external.py` (se saltan solos si faltan `../FLOW`, `../FlowSight` o ImageMagick; rutas configurables con `ISYVG_FLOW_REPO` e `ISYVG_FLOWSIGHT_REPO`):
 

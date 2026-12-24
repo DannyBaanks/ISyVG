@@ -1,0 +1,30 @@
+{
+ "escena": "desayuno",
+ "lugar": "mesa_madera",
+ "luz": "ventana",
+ "camara": "producto",
+ "cosas": [
+  {
+   "pieza": "libro",
+   "color": "azul",
+   "giro": 18
+  },
+  {
+   "pieza": "taza",
+   "contenido": "cafe",
+   "sobre": "libro",
+   "giro": -25
+  },
+  {
+   "pieza": "naranja",
+   "junto_a": "libro",
+   "separacion_cm": 3
+  },
+  {
+   "pieza": "vaso",
+   "contenido": "agua",
+   "junto_a": "libro",
+   "lado": "izquierda"
+  }
+ ]
+}

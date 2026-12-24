@@ -1,0 +1,135 @@
+{
+ "caso": "desayuno-regado",
+ "ocurrio": true,
+ "por_que": "DeepSeek separó todo de 16 a 24 cm: salió sin avisos y con las cosas diminutas.",
+ "fase": "revisar",
+ "espera": [
+  "DISPERSA:cenital"
+ ],
+ "escena": {
+  "escena": "desayuno_domingo",
+  "lugar": "mesa_madera",
+  "luz": {
+   "tipo": "ventana",
+   "lado": "izquierda"
+  },
+  "camara": "cenital",
+  "foco": "taza1",
+  "cosas": [
+   {
+    "id": "plato1",
+    "pieza": "plato",
+    "alto_cm": 2.4,
+    "material": "ceramica",
+    "color": "blanco",
+    "en_cm": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "taza1",
+    "pieza": "taza",
+    "alto_cm": 9,
+    "material": "ceramica",
+    "color": "crema",
+    "contenido": "cafe",
+    "sobre": "plato1"
+   },
+   {
+    "id": "vaso1",
+    "pieza": "vaso",
+    "alto_cm": 12,
+    "material": "vidrio",
+    "contenido": "leche",
+    "junto_a": "plato1",
+    "lado": "derecha",
+    "separacion_cm": 18
+   },
+   {
+    "id": "cuenco1",
+    "pieza": "cuenco",
+    "alto_cm": 7,
+    "material": "ceramica",
+    "color": "salvia",
+    "junto_a": "plato1",
+    "lado": "izquierda",
+    "separacion_cm": 20
+   },
+   {
+    "id": "naranja1",
+    "pieza": "naranja",
+    "alto_cm": 7.4,
+    "junto_a": "cuenco1",
+    "lado": "delante",
+    "separacion_cm": 9
+   },
+   {
+    "id": "tabla1",
+    "pieza": "plato",
+    "alto_cm": 2,
+    "material": "madera",
+    "junto_a": "plato1",
+    "lado": "delante",
+    "separacion_cm": 24
+   },
+   {
+    "id": "naranja2",
+    "pieza": "naranja",
+    "alto_cm": 7,
+    "sobre": "tabla1"
+   },
+   {
+    "id": "cuenco2",
+    "pieza": "cuenco",
+    "alto_cm": 5,
+    "material": "ceramica",
+    "color": "mostaza",
+    "junto_a": "tabla1",
+    "lado": "derecha",
+    "separacion_cm": 10
+   },
+   {
+    "id": "taza2",
+    "pieza": "taza",
+    "alto_cm": 8,
+    "material": "ceramica",
+    "color": "blanco",
+    "contenido": "te",
+    "junto_a": "plato1",
+    "lado": "detras",
+    "separacion_cm": 20
+   },
+   {
+    "id": "botella1",
+    "pieza": "botella",
+    "alto_cm": 26,
+    "material": "vidrio",
+    "contenido": "agua",
+    "junto_a": "plato1",
+    "lado": "derecha",
+    "separacion_cm": 30
+   },
+   {
+    "id": "libro1",
+    "pieza": "libro",
+    "alto_cm": 3,
+    "material": "tela",
+    "color": "marino",
+    "junto_a": "plato1",
+    "lado": "izquierda",
+    "separacion_cm": 30
+   },
+   {
+    "id": "vela1",
+    "pieza": "vela",
+    "alto_cm": 10,
+    "material": "cera",
+    "color": "crema",
+    "junto_a": "taza2",
+    "lado": "izquierda",
+    "separacion_cm": 16
+   }
+  ]
+ }
+}

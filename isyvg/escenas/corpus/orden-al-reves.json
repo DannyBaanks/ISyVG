@@ -1,0 +1,21 @@
+{
+ "caso": "orden-al-reves",
+ "ocurrio": false,
+ "por_que": "Se apoya en algo que viene después en la lista.",
+ "fase": "resolver",
+ "espera": [
+  "REFERENCIA:orden"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "taza",
+    "sobre": "libro"
+   },
+   {
+    "pieza": "libro"
+   }
+  ]
+ }
+}

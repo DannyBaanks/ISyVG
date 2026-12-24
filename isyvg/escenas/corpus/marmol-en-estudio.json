@@ -1,0 +1,25 @@
+{
+ "caso": "marmol-en-estudio",
+ "ocurrio": true,
+ "por_que": "El mármol y el fondo claro tienen casi el mismo color y se pierde la orilla.",
+ "fase": "medir",
+ "espera": [
+  "CONFUNDIDA:cilindro:fondo"
+ ],
+ "escena": {
+  "escena": "caso",
+  "lugar": "estudio",
+  "luz": "estudio",
+  "cosas": [
+   {
+    "pieza": "esfera",
+    "material": "oro"
+   },
+   {
+    "pieza": "cilindro",
+    "material": "marmol",
+    "junto_a": "esfera"
+   }
+  ]
+ }
+}

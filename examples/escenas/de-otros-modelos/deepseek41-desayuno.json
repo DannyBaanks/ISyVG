@@ -1,0 +1,108 @@
+{
+ "escena": "desayuno de domingo",
+ "lugar": "mesa_madera",
+ "luz": {
+  "tipo": "ventana",
+  "lado": "izquierda"
+ },
+ "camara": "cenital",
+ "foco": "taza1",
+ "cosas": [
+  {
+   "id": "plato1",
+   "pieza": "plato",
+   "material": "ceramica",
+   "color": "blanco",
+   "en_cm": [
+    -9,
+    4
+   ]
+  },
+  {
+   "id": "taza1",
+   "pieza": "taza",
+   "material": "ceramica",
+   "color": "crema",
+   "contenido": "cafe",
+   "sobre": "plato1"
+  },
+  {
+   "id": "plato2",
+   "pieza": "plato",
+   "material": "ceramica",
+   "color": "blanco",
+   "junto_a": "plato1",
+   "lado": "derecha",
+   "separacion_cm": 4
+  },
+  {
+   "id": "taza2",
+   "pieza": "taza",
+   "material": "ceramica",
+   "color": "azul",
+   "contenido": "te",
+   "sobre": "plato2"
+  },
+  {
+   "id": "cuenco1",
+   "pieza": "cuenco",
+   "material": "ceramica",
+   "color": "terracota",
+   "alto_cm": 9,
+   "junto_a": "plato1",
+   "lado": "detras",
+   "separacion_cm": 3
+  },
+  {
+   "id": "naranja1",
+   "pieza": "naranja",
+   "dentro": "cuenco1"
+  },
+  {
+   "id": "naranja2",
+   "pieza": "naranja",
+   "dentro": "cuenco1"
+  },
+  {
+   "id": "naranja3",
+   "pieza": "naranja",
+   "dentro": "cuenco1"
+  },
+  {
+   "id": "botella1",
+   "pieza": "botella",
+   "material": "vidrio",
+   "contenido": "leche",
+   "junto_a": "plato2",
+   "lado": "derecha",
+   "separacion_cm": 4
+  },
+  {
+   "id": "vaso1",
+   "pieza": "vaso",
+   "material": "vidrio",
+   "contenido": "agua",
+   "junto_a": "botella1",
+   "lado": "delante",
+   "separacion_cm": 3
+  },
+  {
+   "id": "vela1",
+   "pieza": "vela",
+   "material": "cera",
+   "color": "crema",
+   "junto_a": "plato1",
+   "lado": "izquierda",
+   "separacion_cm": 4
+  },
+  {
+   "id": "libro1",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "salvia",
+   "junto_a": "vela1",
+   "lado": "detras",
+   "separacion_cm": 3
+  }
+ ]
+}

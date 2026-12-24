@@ -1,0 +1,76 @@
+{
+ "caso": "dibujo-que-no-se-ve",
+ "ocurrio": true,
+ "por_que": "Qwen dibujó con el grueso de fábrica, 1 en un papel de 300, y en la foto no se veía nada.",
+ "fase": "revisar",
+ "espera": [
+  "DISPERSA:tres_cuartos",
+  "TRAZO_FINO:cuadro"
+ ],
+ "escena": {
+  "escena": "escritorio_matematicas",
+  "lugar": "mesa_madera",
+  "luz": {
+   "tipo": "ventana",
+   "lado": "izquierda"
+  },
+  "camara": "tres_cuartos",
+  "foco": "cuadro",
+  "cosas": [
+   {
+    "id": "libro1",
+    "pieza": "libro",
+    "alto_cm": 4,
+    "material": "tela",
+    "color": "marino"
+   },
+   {
+    "id": "libro2",
+    "pieza": "libro",
+    "alto_cm": 3.5,
+    "material": "tela",
+    "color": "terracota",
+    "sobre": "libro1"
+   },
+   {
+    "id": "libro3",
+    "pieza": "libro",
+    "alto_cm": 3,
+    "material": "tela",
+    "color": "salvia",
+    "sobre": "libro2"
+   },
+   {
+    "id": "libro4",
+    "pieza": "libro",
+    "alto_cm": 2.5,
+    "material": "tela",
+    "color": "crema",
+    "sobre": "libro3"
+   },
+   {
+    "id": "taza",
+    "pieza": "taza",
+    "alto_cm": 9,
+    "material": "ceramica",
+    "color": "blanco",
+    "contenido": "cafe",
+    "en_cm": [
+     28,
+     6
+    ]
+   },
+   {
+    "id": "cuadro",
+    "pieza": "cuadro",
+    "alto_cm": 24,
+    "material": "madera",
+    "dibujo": "CANVAS 300 300\nLINE 20 280\nLINE 150 20\nLINE 280 280\nLINE 150 280",
+    "en_cm": [
+     -26,
+     -18
+    ]
+   }
+  ]
+ }
+}

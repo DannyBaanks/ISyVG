@@ -1,0 +1,21 @@
+{
+ "caso": "lugar-por-su-descripcion",
+ "ocurrio": true,
+ "por_que": "Qwen y DeepSeek escribieron la descripción del lugar en vez de su nombre. Se entiende, así que ya no se rechaza.",
+ "fase": "resolver",
+ "espera": [],
+ "escena": {
+  "escena": "botella",
+  "lugar": "fondo continuo claro",
+  "luz": "estudio",
+  "camara": "producto",
+  "cosas": [
+   {
+    "id": "botella1",
+    "pieza": "botella",
+    "material": "vidrio",
+    "contenido": "agua"
+   }
+  ]
+ }
+}

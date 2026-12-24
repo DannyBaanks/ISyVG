@@ -1,0 +1,21 @@
+{
+ "caso": "encima-de-esfera",
+ "ocurrio": false,
+ "por_que": "Nada se sostiene sobre una esfera.",
+ "fase": "resolver",
+ "espera": [
+  "NO_APOYA:esfera"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "esfera"
+   },
+   {
+    "pieza": "taza",
+    "sobre": "esfera"
+   }
+  ]
+ }
+}

@@ -1,0 +1,112 @@
+{
+ "caso": "naranja-sobre-cuenco",
+ "ocurrio": true,
+ "por_que": "Los tres modelos quisieron poner fruta en un cuenco con «sobre». De ahí nació «dentro».",
+ "fase": "resolver",
+ "espera": [
+  "NO_APOYA:cuenco"
+ ],
+ "escena": {
+  "escena": "bodegon_atardecer",
+  "lugar": "mesa_madera",
+  "luz": {
+   "tipo": "dorada",
+   "lado": "izquierda"
+  },
+  "camara": "tres_cuartos",
+  "foco": "botella",
+  "cosas": [
+   {
+    "id": "botella",
+    "pieza": "botella",
+    "alto_cm": 30,
+    "material": "vidrio",
+    "contenido": "agua",
+    "en_cm": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "cuenco",
+    "pieza": "cuenco",
+    "alto_cm": 9,
+    "material": "barro",
+    "color": "terracota",
+    "junto_a": "botella",
+    "lado": "derecha",
+    "separacion_cm": 14
+   },
+   {
+    "id": "naranja1",
+    "pieza": "naranja",
+    "alto_cm": 7.4,
+    "sobre": "cuenco"
+   },
+   {
+    "id": "naranja2",
+    "pieza": "naranja",
+    "alto_cm": 7.4,
+    "sobre": "cuenco"
+   },
+   {
+    "id": "naranja3",
+    "pieza": "naranja",
+    "alto_cm": 7.4,
+    "junto_a": "cuenco",
+    "lado": "delante",
+    "separacion_cm": 8
+   },
+   {
+    "id": "vela",
+    "pieza": "vela",
+    "alto_cm": 14,
+    "material": "cera",
+    "color": "crema",
+    "junto_a": "botella",
+    "lado": "izquierda",
+    "separacion_cm": 12
+   },
+   {
+    "id": "libro",
+    "pieza": "libro",
+    "alto_cm": 4,
+    "material": "tela",
+    "color": "marino",
+    "junto_a": "vela",
+    "lado": "delante",
+    "separacion_cm": 10
+   },
+   {
+    "id": "taza",
+    "pieza": "taza",
+    "alto_cm": 8,
+    "material": "ceramica",
+    "color": "crema",
+    "contenido": "cafe",
+    "junto_a": "libro",
+    "lado": "delante",
+    "separacion_cm": 6
+   },
+   {
+    "id": "plato",
+    "pieza": "plato",
+    "alto_cm": 2.4,
+    "material": "ceramica",
+    "color": "blanco",
+    "junto_a": "naranja3",
+    "lado": "derecha",
+    "separacion_cm": 10
+   },
+   {
+    "id": "cuadro",
+    "pieza": "cuadro",
+    "alto_cm": 30,
+    "material": "oro",
+    "junto_a": "botella",
+    "lado": "detras",
+    "separacion_cm": 20
+   }
+  ]
+ }
+}

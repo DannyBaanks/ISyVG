@@ -1,0 +1,31 @@
+{
+ "escena": "metales",
+ "lugar": "estudio",
+ "luz": "estudio",
+ "camara": "producto",
+ "cosas": [
+  {
+   "pieza": "esfera",
+   "material": "oro"
+  },
+  {
+   "pieza": "cilindro",
+   "material": "marmol",
+   "junto_a": "esfera"
+  },
+  {
+   "pieza": "caja",
+   "material": "cobre",
+   "junto_a": "esfera",
+   "lado": "izquierda",
+   "giro": 25
+  },
+  {
+   "id": "bola",
+   "pieza": "esfera",
+   "material": "vidrio",
+   "alto_cm": 5,
+   "sobre": "cilindro"
+  }
+ ]
+}

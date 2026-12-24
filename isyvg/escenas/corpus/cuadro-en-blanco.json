@@ -1,0 +1,64 @@
+{
+ "caso": "cuadro-en-blanco",
+ "ocurrio": true,
+ "por_que": "GLM entregó el cuadro vacío, dijo que tenía un dibujo y salió sin avisos.",
+ "fase": "revisar",
+ "espera": [
+  "DISPERSA:tres_cuartos",
+  "SIN_DIBUJO:cuadro"
+ ],
+ "escena": {
+  "escena": "escritorio_matematico",
+  "lugar": "mesa_madera",
+  "luz": {
+   "tipo": "ventana",
+   "lado": "izquierda"
+  },
+  "camara": "tres_cuartos",
+  "foco": "cuadro1",
+  "cosas": [
+   {
+    "id": "libro1",
+    "pieza": "libro",
+    "material": "tela",
+    "color": "marino",
+    "alto_cm": 4
+   },
+   {
+    "id": "libro2",
+    "pieza": "libro",
+    "material": "tela",
+    "color": "rojo",
+    "alto_cm": 3,
+    "sobre": "libro1"
+   },
+   {
+    "id": "libro3",
+    "pieza": "libro",
+    "material": "tela",
+    "color": "verde",
+    "alto_cm": 3,
+    "sobre": "libro2"
+   },
+   {
+    "id": "taza1",
+    "pieza": "taza",
+    "material": "ceramica",
+    "color": "blanco",
+    "contenido": "cafe",
+    "junto_a": "libro1",
+    "lado": "derecha",
+    "separacion_cm": 8
+   },
+   {
+    "id": "cuadro1",
+    "pieza": "cuadro",
+    "material": "madera",
+    "alto_cm": 30,
+    "junto_a": "taza1",
+    "lado": "derecha",
+    "separacion_cm": 10
+   }
+  ]
+ }
+}

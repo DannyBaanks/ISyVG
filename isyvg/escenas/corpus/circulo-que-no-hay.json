@@ -1,0 +1,38 @@
+{
+ "caso": "circulo-que-no-hay",
+ "ocurrio": true,
+ "por_que": "GLM pidió CIRCLE y TEXT. La pluma no los tiene: ahora el mensaje dice cómo se arman y la huella guarda la palabra.",
+ "fase": "resolver",
+ "espera": [
+  "DIBUJO:UNKNOWN_OP:CIRCLE"
+ ],
+ "escena": {
+  "escena": "gato_dormido",
+  "lugar": "mesa_madera",
+  "luz": {
+   "tipo": "ventana",
+   "lado": "izquierda"
+  },
+  "camara": "tres_cuartos",
+  "foco": "cuadro",
+  "cosas": [
+   {
+    "id": "cuadro",
+    "pieza": "cuadro",
+    "material": "madera",
+    "alto_cm": 30,
+    "dibujo": "CANVAS 100 100\nCOLOR #808080\nCIRCLE 50 55 25\nCIRCLE 38 48 4\nCIRCLE 62 48 4\nCOLOR #000000\nLINE 44 62 56 62\nCOLOR #ffffff\nRECT 70 60 20 15"
+   },
+   {
+    "id": "taza",
+    "pieza": "taza",
+    "material": "ceramica",
+    "color": "blanco",
+    "contenido": "leche",
+    "junto_a": "cuadro",
+    "lado": "derecha",
+    "separacion_cm": 6
+   }
+  ]
+ }
+}

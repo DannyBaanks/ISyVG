@@ -1,0 +1,13 @@
+{
+ "caso": "sin-cosas",
+ "ocurrio": false,
+ "por_que": "Escena vacía.",
+ "fase": "resolver",
+ "espera": [
+  "SIN_COSAS"
+ ],
+ "escena": {
+  "escena": "caso",
+  "lugar": "estudio"
+ }
+}

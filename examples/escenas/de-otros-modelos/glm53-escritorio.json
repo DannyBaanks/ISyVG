@@ -1,0 +1,57 @@
+{
+ "escena": "escritorio de estudiante de matemáticas",
+ "lugar": "mesa_madera",
+ "luz": "ventana",
+ "camara": "tres_cuartos",
+ "cosas": [
+  {
+   "id": "libro1",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "azul",
+   "alto_cm": 4,
+   "en_cm": [
+    -8,
+    4
+   ]
+  },
+  {
+   "id": "libro2",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "rojo",
+   "alto_cm": 3,
+   "sobre": "libro1",
+   "giro": 15
+  },
+  {
+   "id": "libro3",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "verde",
+   "alto_cm": 2,
+   "sobre": "libro2",
+   "giro": -10
+  },
+  {
+   "id": "taza1",
+   "pieza": "taza",
+   "material": "ceramica",
+   "color": "blanco",
+   "contenido": "cafe",
+   "junto_a": "libro1",
+   "lado": "derecha",
+   "separacion_cm": 6
+  },
+  {
+   "id": "cuadro1",
+   "pieza": "cuadro",
+   "material": "madera",
+   "alto_cm": 30,
+   "junto_a": "libro1",
+   "lado": "detras",
+   "separacion_cm": 4,
+   "dibujo": "CANVAS 200 160 #f4efe4\nCOLOR #2b5c8f\nWIDTH 4\nMOVE 20 130\nLINE 50 130\nLINE 50 100\nLINE 90 100\nLINE 90 130\nLINE 120 130\nLINE 120 70\nLINE 150 70\nLINE 150 130\nLINE 180 130\nMOVE 20 40\nCURVE 60 10 100 70 140 40\nCURVE 160 25 180 45 180 40"
+  }
+ ]
+}

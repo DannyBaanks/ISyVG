@@ -1,0 +1,28 @@
+{
+ "escena": "cuadro",
+ "lugar": "mesa_madera",
+ "luz": {
+  "tipo": "ventana",
+  "lado": "derecha"
+ },
+ "camara": "producto",
+ "cosas": [
+  {
+   "pieza": "cuadro",
+   "dibujo": "# Casa: lineas, curvas, capas, IDs y relleno\nCANVAS 200 160 #f7f3ea\nLAYER suelo\nCOLOR tierra #6b4f2a\nWIDTH 3\nMOVE 10 140\nLINE 190 140\nID suelo\n\nLAYER casa\nCOLOR muro #2b2b2b\nFILL #d9c7a7\nWIDTH 2\nMOVE 50 140\nLINE 50 80\nLINE 150 80\nLINE 150 140\nCLOSE\nCOLOR teja #a33b20\nFILL none\nMOVE 40 85\nLINE 100 35\nID techo\nLINE 160 85\n\nLAYER cielo\nCOLOR sol #e8a33a80\nWIDTH 4\nMOVE 170 20\nCURVE 190 20 190 50 170 50\nCURVE 150 50 150 20 170 20\nID sol\nQUAD 120 10 100 30\nUNDO\nSAVE casa.svg\n"
+  },
+  {
+   "pieza": "taza",
+   "color": "turquesa",
+   "contenido": "cafe",
+   "junto_a": "cuadro",
+   "separacion_cm": 3
+  },
+  {
+   "pieza": "vela",
+   "junto_a": "cuadro",
+   "lado": "izquierda",
+   "alto_cm": 12
+  }
+ ]
+}

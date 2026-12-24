@@ -1,0 +1,22 @@
+{
+ "caso": "referencia-a-cosa-rota",
+ "ocurrio": true,
+ "por_que": "El SDK reventaba con KeyError cuando una cosa apuntaba a otra que ya venía mal. Lo anotó el registro solo, en su primera corrida.",
+ "fase": "resolver",
+ "espera": [
+  "MATERIAL_DESCONOCIDO:porcelana"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "taza",
+    "material": "porcelana"
+   },
+   {
+    "pieza": "naranja",
+    "sobre": "taza"
+   }
+  ]
+ }
+}

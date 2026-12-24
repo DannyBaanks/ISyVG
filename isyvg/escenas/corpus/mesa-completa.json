@@ -1,0 +1,32 @@
+{
+ "caso": "mesa-completa",
+ "ocurrio": false,
+ "por_que": "Control: esta sale limpia. Si un aviso empieza a saltar aquí, el aviso es el roto.",
+ "fase": "revisar",
+ "espera": [],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "libro",
+    "color": "azul",
+    "giro": 18
+   },
+   {
+    "pieza": "taza",
+    "contenido": "cafe",
+    "sobre": "libro"
+   },
+   {
+    "pieza": "naranja",
+    "junto_a": "libro"
+   },
+   {
+    "pieza": "vaso",
+    "contenido": "agua",
+    "junto_a": "libro",
+    "lado": "izquierda"
+   }
+  ]
+ }
+}
