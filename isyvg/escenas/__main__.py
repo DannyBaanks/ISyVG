@@ -84,6 +84,8 @@ def palabras():
             "                    Entre dos centros va al menos la suma de sus medios anchos (plato y taza: 18). Anchos usuales: " + ", ".join(f"{k} {n}" for k, n in ANCHOS.items()) + ". Si dudas, usa junto_a",
             "  nada            se acomoda sola en el hueco más cercano; suele quedar bien",
             "  Si son varias cosas, deja de 1 a 5 cm entre ellas y júntalas a una principal. Lo alto va atrás y lo chico adelante",
+            "", "MOTOR: pinta Bob primero y Blender es el respaldo (motor auto). Sin binario de Bob",
+            "  se pinta con Blender y se avisa. ISYVG_BOB apunta al binario, ISYVG_MOTOR fija el motor",
             "", PLUMA]
     return "\n".join(out)
 
@@ -107,11 +109,15 @@ def main(argv=None):
             p.add_argument("-o", "--salida", type=Path, required=True)
             p.add_argument("--calidad", choices=("rapida", "normal", "fina"), default="normal")
             p.add_argument("--hilos", type=int)
+            p.add_argument("--motor", choices=("auto", "bob", "blender"),
+                           help="auto: Bob primero, Blender de respaldo (defecto; ISYVG_MOTOR)")
     sub.add_parser("palabras", help="todo el vocabulario")
     p = sub.add_parser("fallos", help="lo que el sistema ha anotado solo")
     p.add_argument("--rehacer", action="store_true", help="vuelve a armar el índice desde lo crudo")
     p = sub.add_parser("corpus", help="vuelve a correr los casos guardados")
     p.add_argument("--locales", action="store_true", help="también los que esta computadora ha visto")
+    p.add_argument("--motor", choices=("auto", "bob", "blender"),
+                   help="pinta de verdad los casos que llegan a foto con este motor")
     p.add_argument("--publicar", metavar="HUELLA", help="copia un caso local al repositorio")
     p.add_argument("--por-que", default="")
     a = ap.parse_args(argv)
@@ -121,15 +127,15 @@ def main(argv=None):
         elif a.cmd == "revisar":
             _informe(revisar(a.escena))
         elif a.cmd == "foto":
-            r = foto(a.escena, a.salida, a.calidad, hilos=a.hilos)
+            r = foto(a.escena, a.salida, a.calidad, hilos=a.hilos, motor=a.motor)
             _informe(r)
-            print(f"OK {a.salida} {r.motor['tamano'][0]}x{r.motor['tamano'][1]}")
+            print(f"OK {a.salida} {r.motor['tamano'][0]}x{r.motor['tamano'][1]} motor={r.motor.get('motor', '?')}")
         elif a.cmd == "fallos":
             _fallos(a.rehacer)
         elif a.publicar:
             print(f"OK {corpus.publicar(a.publicar, a.por_que)}")
         else:
-            return _corpus(a.locales)
+            return _corpus(a.locales, a.motor)
         return 0
     except Rechazo as e:
         for p in e.problemas:
@@ -156,10 +162,10 @@ def _fallos(again):
         print("Palabras que han pedido y no existen: " + ", ".join(sorted({x[1].split(":")[-1] for x in asked})))
 
 
-def _corpus(local):
+def _corpus(local, motor=None):
     cases = [*corpus.casos_repo(), *(corpus.casos_locales() if local else ())]
     bad = 0
-    for c, verdict, got in corpus.probar(cases):
+    for c, verdict, got in corpus.probar(cases, motor=motor):
         bad += verdict == "cambio" and c["origen"] == "repo"
         print(f"{verdict:<8} {c['origen']:<5} {c['caso']}" + (f"  esperaba {sorted(c['espera'])}, dio {sorted(got)}" if verdict == "cambio" else ""))
     print(json.dumps({"casos": len(cases), "cambiaron": bad}))

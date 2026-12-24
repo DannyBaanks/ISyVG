@@ -58,11 +58,13 @@ Lo que el agente **no** elige, porque ahí es donde se pierde el nivel:
 
 ## 4. Por dónde sale a pixeles
 
-Por Cycles, el trazador de luz de Blender, probado con la versión 5.3.1. Corre en el procesador, con prioridad baja y con la mitad de los núcleos; la tarjeta de video no se toca. Está en `cycles.py` y `cycles_dentro.py`, separado del resto: recibe el plano y las mallas, y devuelve un PNG. Para usar otro motor se cambian esos dos archivos, y ni el vocabulario ni el corpus se enteran.
+Por dos motores detrás del mismo contrato (plano y mallas entran, un PNG sale): **Bob primero** (`bob.py`, un trazador de un solo archivo sin dependencias) y **Cycles de Blender de respaldo** (`cycles.py` y `cycles_dentro.py`, probado con Blender 5.3.1). El modo `auto` pinta con Bob si su binario está (`ISYVG_BOB` o `bob` en PATH); si no está, o si Bob falla pintando, pinta Blender y un aviso `MOTOR` dice por qué, también en el registro de fallos. Forzar Bob sin binario es error accionable y no pinta nada. Ni el vocabulario ni el corpus se enteran del motor: `corpus --motor bob` pinta los casos que llegan a foto y compara los mismos avisos.
 
-No escribí un motor propio porque lo que da nivel aquí son los materiales y la luz, y un trazador nuevo tardaría mucho en alcanzar a uno que ya existe. El costo es que quien use esto necesita Blender. Sin él todavía funcionan `revisar` y el corpus.
+No escribí un motor propio porque lo que da nivel aquí son los materiales y la luz, y un trazador nuevo tardaría mucho en alcanzar a uno que ya existe. Bob no se vende con el repo ni se descarga en runtime: se instala desde sus releases verificando el SHA256. Sin ningún motor todavía funcionan `revisar` y el corpus sin pintar.
 
-La misma escena da el mismo PNG, byte por byte, en la misma computadora. En otra, o con otro Blender, no está comprobado. Una foto de 960 × 600 tardó entre 26 y 50 s en una PC de 12 hilos ocupada; una de prueba, de 12 a 18 s.
+Calibraciones del adaptador Bob: su apertura es diámetro en metros, no f-stop; la exposición se mide con una foto chica como en Cycles; la luz dorada lleva receta propia porque su pared no tiene `visible_shadow`; y su conteo de píxeles visibles por pieza alimenta el aviso TAPADA. La malla que va a Bob es la gruesa, la misma que mide la revisión.
+
+La misma escena da el mismo PNG, byte por byte, en la misma computadora y con el mismo motor. En otra, o con otra versión del motor, no está comprobado.
 
 `revisar` mira la escena sin pintarla: qué tanto se ve de cada cosa, qué la tapa, si queda chica o fuera.
 

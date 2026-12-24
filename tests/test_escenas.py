@@ -253,7 +253,7 @@ def test_tests_do_not_write_in_the_real_notebook(monkeypatch):
 def test_without_blender_it_says_so_and_records_it(libro, tmp_path, monkeypatch):
     monkeypatch.setenv("ISYVG_BLENDER", str(tmp_path / "nada"))
     with pytest.raises((RuntimeError, OSError)):
-        foto(BIEN, tmp_path / "x.png")
+        foto(BIEN, tmp_path / "x.png", motor="blender")
     assert not (tmp_path / "x.png").exists() and [*fallos.crudo()][0]["fase"] == "pintar"
 
 

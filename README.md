@@ -57,13 +57,16 @@ Las escenas están en `examples/escenas/`, junto con `desayuno.json` ([foto](doc
 
 ### Cómo pintar una
 
-Hace falta [Blender](https://www.blender.org/download/). Se usa sin abrir ventana y pinta con el procesador, no con la tarjeta de video. Está probado en Linux con Blender 5.3.1. Para poner dibujos en un cuadro también hace falta librsvg.
+Pinta **Bob primero** y [Blender](https://www.blender.org/download/) es el respaldo. Bob es un trazador de luz de un solo archivo, sin dependencias; Blender se usa sin abrir ventana y con el procesador, no con la tarjeta de video (probado en Linux con Blender 5.3.1). Para poner dibujos en un cuadro también hace falta librsvg.
+
+Bob no viene en el repositorio ni se descarga solo. Se instala desde sus [releases](https://github.com/Bndrwe/bob/releases): descarga el binario de tu sistema y `SHA256SUMS`, verifica con `sha256sum -c SHA256SUMS` y deja el binario como `bob` en tu PATH o apunta `ISYVG_BOB` a su ruta. Sin Bob todo sigue funcionando: pinta Blender y el aviso `MOTOR` dice por qué. Con `--motor bob` o `--motor blender` fuerzas uno; `ISYVG_MOTOR` fija el defecto.
 
 ```bash
 pip install -e ".[escenas]"                       # numpy y Pillow
 python3 -m isyvg.escenas palabras                 # la guía completa: piezas, materiales, luces, cámaras
 python3 -m isyvg.escenas revisar mi_escena.json   # qué se ve y qué no, sin pintar
-python3 -m isyvg.escenas foto mi_escena.json -o foto.png
+python3 -m isyvg.escenas foto mi_escena.json -o foto.png          # Bob si está, si no Blender
+python3 -m isyvg.escenas corpus --motor bob       # el corpus pintado de verdad en Bob
 ```
 
 Una escena es un JSON:
@@ -115,7 +118,7 @@ Es una corrida por pedido, y la guía se corrigió viendo esos mismos pedidos. C
 
 - Solo hay cosas de mesa: tazas, vasos, botellas, platos, cuencos, libros, velas, naranjas, cuadros y formas simples. No hay gente, animales, plantas, cuartos ni exteriores.
 - Sabe si algo quedó tapado o fuera del cuadro, pero no si la foto es fea o si le sobran cosas.
-- La misma escena da el mismo PNG en la misma computadora. En otra, o con otro Blender, no está comprobado.
+- La misma escena da el mismo PNG en la misma computadora y con el mismo motor. En otra, o con otra versión del motor, no está comprobado.
 
 El diseño está en [docs/escenas/DISENO.md](docs/escenas/DISENO.md) y los casos en [docs/escenas/CORPUS.md](docs/escenas/CORPUS.md).
 
