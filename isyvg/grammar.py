@@ -18,6 +18,7 @@ import math
 import random
 from dataclasses import dataclass
 
+from .core import HEX_RE, NAME_RE
 from .scene import Shape, Symbol, polyline_shape
 
 
@@ -43,7 +44,10 @@ def _num(name: str, v, lo: float, hi: float, lo_open: bool = False,
          hi_open: bool = False) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise GrammarError(f"{name} must be a number: {v!r}")
-    f = float(v)
+    try:
+        f = float(v)
+    except OverflowError:
+        raise GrammarError(f"{name} not finite: {v!r}") from None
     if not math.isfinite(f):
         raise GrammarError(f"{name} not finite: {v!r}")
     if f < lo or f > hi or (lo_open and f == lo) or (hi_open and f == hi):
@@ -66,13 +70,16 @@ def _check(p: TreeParams) -> None:
     _num("width", p.width, 0.0, 1e3, lo_open=True)
     _num("leaf_size", p.leaf_size, 0.0, 1e3, lo_open=True)
     for name in ("stroke", "leaf"):
-        if not isinstance(getattr(p, name), str) or not getattr(p, name):
-            raise GrammarError(f"{name} must be a palette name")
+        v = getattr(p, name)
+        if not isinstance(v, str) or not (NAME_RE.match(v) or HEX_RE.match(v)) or v == "none":
+            raise GrammarError(f"{name} must be a palette name or #rrggbb: {v!r}")
 
 
 def tree_symbol(name: str, seed, p: TreeParams = TreeParams()) -> Symbol:
     """Expand the tree grammar into a Symbol rooted at (0, 0), growing up (-y)."""
     _check(p)
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        raise GrammarError(f"name must be a plain name: {name!r}")
     if isinstance(seed, bool) or not isinstance(seed, (int, str)):
         raise GrammarError(f"seed must be int or str: {seed!r}")
     rng = random.Random(seed)

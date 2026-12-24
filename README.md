@@ -151,7 +151,7 @@ Una orden por línea. `#` al inicio de línea, o ` # ` después de una orden, es
 | `CLOSE` | Cierra el path actual; el cursor vuelve a su inicio. |
 | `ID nombre` | Nombra el path actual o, si no hay, el siguiente. |
 | `UNDO [n]` · `REDO [n]` | Deshace o rehace operaciones (no píxeles). Una operación nueva borra lo rehacible. |
-| `SAVE nombre.svg` | Dice dónde guardar; lo escribe quien llama. |
+| `SAVE nombre.svg` | Nombre simple, sin carpetas: se guarda junto al programa. Con `-o` manda quien llama. |
 
 Coordenadas: píxeles del documento, origen arriba a la izquierda, `y` hacia abajo, decimales redondeados a 0.001. Cada punto, incluidos los de control de las curvas, debe estar dentro de `[0,w] x [0,h]`.
 

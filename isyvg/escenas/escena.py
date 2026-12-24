@@ -84,8 +84,20 @@ def _cerca(word, options):
     return f"¿Quisiste decir «{hit[0]}»? " if hit else ""
 
 
+def _numero(v) -> bool:
+    """A finite JSON number. isfinite() alone crashes on huge ints."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    try:
+        return isfinite(float(v))
+    except OverflowError:
+        return False
+
+
 def _campo(word, options):
     """The field someone meant, when it is not one of ours."""
+    if not isinstance(word, str):
+        return ""
     if word == "donde":
         return "El lugar se dice con uno de estos campos: sobre, dentro, junto_a o en_cm. "
     return f"Es «{QUISO[word]}». " if QUISO.get(word) in options else _cerca(word, options)
@@ -225,16 +237,16 @@ def resolver(raw) -> Plano:
                 no("MATERIAL_NO_VA", f"{aqui}.material", f"Una pieza «{pieza}» no se hace de {material}. Va con: {va}", pieza, material)
         color = c.get("color")
         if color is not None:
-            tinta = MATERIALES.get(material, {}).get("color")
+            tinta = MATERIALES[material].get("color") if isinstance(material, str) and material in MATERIALES else None
             if not (isinstance(color, str) and (HEX.match(color) or color in COLORES)):
                 palabra(color, COLORES, "COLOR_DESCONOCIDO", f"{aqui}.color", "El color")
                 color = None
-            elif material in MATERIALES and tinta is None:
+            elif isinstance(material, str) and material in MATERIALES and tinta is None:
                 pinta = [m for m in sabe["va"] if MATERIALES[m]["color"]]
                 no("NO_SE_PINTA", f"{aqui}.color", f"«{material}» trae su propio color. Quita «color»" + (f" o usa {', '.join(pinta)}" if pinta else ""), material)
         usual, low, high = sabe["alto"]
         alto = c.get("alto_cm", usual)
-        if isinstance(alto, bool) or not isinstance(alto, (int, float)) or not isfinite(alto) or not low <= alto <= high:
+        if not _numero(alto) or not low <= alto <= high:
             no("TAMANO", f"{aqui}.alto_cm", f"Una pieza «{pieza}» mide de {low} a {high} cm; lo usual es {usual}", pieza)
             alto = usual
         contenido = c.get("contenido")
@@ -256,7 +268,7 @@ def resolver(raw) -> Plano:
                     dice, parts = _pluma(e)
                     no("DIBUJO", f"{aqui}.dibujo", dice, *parts)
         giro = c.get("giro", 0)
-        if isinstance(giro, bool) or not isinstance(giro, (int, float)) or not isfinite(giro):
+        if not _numero(giro):
             no("GIRO", f"{aqui}.giro", "Son grados, por ejemplo 20")
             giro = 0
         if len([k for k in ("sobre", "dentro", "junto_a", "en_cm") if k in c]) > 1:
@@ -285,7 +297,7 @@ def resolver(raw) -> Plano:
             cosas.append(cosa)
         cual[cid] = cosa
     foco = raw.get("foco")
-    if foco is not None and foco not in vistos:
+    if foco is not None and not (isinstance(foco, str) and foco in vistos):
         no("REFERENCIA", "foco", f"No hay ninguna cosa «{foco}». Hay: {', '.join(cual)}", "foco")
     if mal:
         raise Rechazo(mal)
@@ -320,16 +332,15 @@ def _acomodar(cosa, c, cosas, cual, sobre, no, aqui):
         if foot > reach(base.casco, centro) * (0.72 if base.pieza == "plato" else 1.15):
             no("NO_CABE_ENCIMA", f"{aqui}.sobre", f"«{cosa.id}» es más ancha que «{base.id}». Baja su alto_cm, sube el de «{base.id}» o ponla junto_a", cosa.pieza, base.pieza)
             return
-        encima = [o for o in cosas if sobre.get(o.id) == base.id]
         x, y = centro - cosa.casco.mean(0)
         poner(x, y, z)
-        if encima and (o := estorba(cosa.casco, z, menos=base.id)):
+        if o := estorba(cosa.casco, z, menos=base.id):
             no("ENCIMADAS", f"{aqui}.sobre", f"Ahí ya está «{o.id}». Apílala sobre «{o.id}» o ponla junto_a", cosa.pieza, o.pieza)
         sobre[cosa.id] = base.id
         return
     if "en_cm" in c:
         p = c["en_cm"]
-        if not (isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and isfinite(v) for v in p)):
+        if not (isinstance(p, list) and len(p) == 2 and all(_numero(v) for v in p)):
             no("LUGAR_EN", f"{aqui}.en_cm", "Son dos números en cm: [derecha, atrás]")
             return
         if hypot(*p) > 60:
@@ -342,23 +353,27 @@ def _acomodar(cosa, c, cosas, cual, sobre, no, aqui):
     if "junto_a" in c:
         ref = cual[c["junto_a"]]
         lado = c.get("lado", "derecha")
-        if lado not in LADOS:
+        if not isinstance(lado, str) or lado not in LADOS:
             no("LADO_DESCONOCIDO", f"{aqui}.lado", f"{_cerca(lado, LADOS)}Hay: {', '.join(LADOS)}", str(lado)[:40])
             return
         aire = c.get("separacion_cm", 2)
-        if isinstance(aire, bool) or not isinstance(aire, (int, float)) or not 0 <= aire <= 30:
+        if not _numero(aire) or not 0 <= aire <= 30:
             no("SEPARACION", f"{aqui}.separacion_cm", "De 0 a 30 cm")
             return
         d = np.array(LADOS[lado], float)
         centro = ref.casco.mean(0)
         far = max((ref.casco - centro) @ d) + max((cosa.casco - cosa.casco.mean(0)) @ -d) + aire / 100
-        # Step aside for whatever else is already there.
+        # Step aside for whatever else is already there, staying on the
+        # table: like en_cm, the centre stays within 60 cm of the middle,
+        # so a chain of junto_a cannot walk off the set.
         for extra in np.arange(0, 0.5, 0.005):
             q = centro + d * (far + extra) - cosa.casco.mean(0)
+            if hypot(*(cosa.casco.mean(0) + q)) > 0.60:
+                continue
             if not estorba(cosa.casco + q, 0, 0.004):
                 poner(*q)
                 return
-        no("SIN_LUGAR", aqui, f"No cabe a la {lado} de «{ref.id}». Prueba otro lado", cosa.pieza)
+        no("SIN_LUGAR", aqui, f"No cabe a la {lado} de «{ref.id}» sin salirse de la mesa (60 cm del centro). Prueba otro lado o menos separacion_cm", cosa.pieza)
         return
     if not cosas:
         poner(*(-cosa.casco.mean(0)))
