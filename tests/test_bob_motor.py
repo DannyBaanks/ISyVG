@@ -198,24 +198,28 @@ def test_real_bob_paints_and_repeats(libro):
     assert (libro / "a.png").read_bytes() == (libro / "b.png").read_bytes()
 
 
-def _quiebres(path):
-    """How much of a lone sphere is hard edges, away from its outline.
-
-    A round metal ball reflects smoothly; one made of flat faces breaks the
-    light in steps, and those are what this counts.
-    """
+def _bola(path):
+    """How far the outline of a lone gold ball is from round, in percent of its
+    radius, and how much of its middle is gold. Flat faces show as corners."""
     import numpy as np
     from PIL import Image
     rgb = np.asarray(Image.open(path).convert("RGB")).astype(float)
-    gold = rgb[..., 0] - rgb[..., 2] > 45
-    ys, xs = np.nonzero(gold)
-    cy, cx, r = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2, (xs.max() - xs.min()) / 2
-    y, x = np.mgrid[:rgb.shape[0], :rgb.shape[1]]
-    inside = (y - cy) ** 2 + (x - cx) ** 2 < (0.8 * r) ** 2
-    lum = rgb.mean(2)
-    step = np.zeros_like(lum)
-    step[1:-1, 1:-1] = np.maximum(abs(lum[2:, 1:-1] - lum[:-2, 1:-1]), abs(lum[1:-1, 2:] - lum[1:-1, :-2]))
-    return float((step[inside] > 20).mean()), float(gold[inside].mean())
+    oro = rgb[..., 0] - rgb[..., 2]
+    ys, xs = np.nonzero(oro > 25)
+    r = (xs.max() - xs.min()) / 2
+    cx, cy = (xs.max() + xs.min()) / 2, ys.min() + r
+    a = np.radians(np.arange(-30, 211))  # not the bottom: it reflects on the table
+    t = np.arange(1.15 * r, 0.85 * r, -0.1)[:, None]
+    x, y = cx + t * np.cos(a), cy - t * np.sin(a)
+    i, j = x.astype(int), y.astype(int)
+    u, v = x - i, y - j
+    s = (oro[j, i] * (1 - u) + oro[j, i + 1] * u) * (1 - v) + (oro[j + 1, i] * (1 - u) + oro[j + 1, i + 1] * u) * v
+    borde = t[np.argmax(s > 22, axis=0), 0]
+    # A perfect ball a bit off centre and stretched by the lens fits these five.
+    A = np.stack([np.ones_like(a), np.cos(a), np.sin(a), np.cos(2 * a), np.sin(2 * a)], 1)
+    resto = borde - A @ np.linalg.lstsq(A, borde, rcond=None)[0]
+    yy, xx = np.mgrid[:rgb.shape[0], :rgb.shape[1]]
+    return resto.std() / r * 100, (oro[(yy - cy) ** 2 + (xx - cx) ** 2 < (0.8 * r) ** 2] > 25).mean()
 
 
 @pytest.mark.skipif(not bob.encontrar(), reason="sin binario de Bob (ISYVG_BOB)")
@@ -225,6 +229,6 @@ def test_real_bob_paints_a_round_gold_ball(libro, monkeypatch):
     foto(bola, libro / "fina.png", "rapida", motor="bob")
     monkeypatch.setattr(bob, "malla", lambda cosa, fino: malla(cosa, False))
     foto(bola, libro / "gruesa.png", "rapida", motor="bob")
-    (fina, oro), (gruesa, _) = _quiebres(libro / "fina.png"), _quiebres(libro / "gruesa.png")
-    assert oro > 0.6                    # it is there and it is gold
-    assert fina < 0.6 * gruesa, (fina, gruesa)  # and it is round
+    (fina, oro), (gruesa, _) = _bola(libro / "fina.png"), _bola(libro / "gruesa.png")
+    assert oro > 0.9                                            # it is there and it is gold
+    assert fina < 0.2 and fina < gruesa / 2, (fina, gruesa)     # and it is round
