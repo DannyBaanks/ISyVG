@@ -1,0 +1,20 @@
+{
+ "caso": "campo-inventado",
+ "ocurrio": false,
+ "por_que": "Un campo que no existe no se ignora en silencio.",
+ "fase": "resolver",
+ "espera": [
+  "CAMPO_DESCONOCIDO:cosa:tamaño",
+  "CAMPO_DESCONOCIDO:escena:fondo"
+ ],
+ "escena": {
+  "escena": "caso",
+  "fondo": "azul",
+  "cosas": [
+   {
+    "pieza": "taza",
+    "tamaño": 9
+   }
+  ]
+ }
+}

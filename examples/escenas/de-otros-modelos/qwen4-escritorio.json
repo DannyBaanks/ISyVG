@@ -1,0 +1,68 @@
+{
+ "escena": "escritorio de un estudiante de matemáticas",
+ "lugar": "mesa_madera",
+ "luz": {
+  "tipo": "ventana",
+  "lado": "izquierda"
+ },
+ "camara": "tres_cuartos",
+ "foco": "cuadro1",
+ "cosas": [
+  {
+   "id": "libro1",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "marino",
+   "alto_cm": 4,
+   "giro": -8
+  },
+  {
+   "id": "libro2",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "terracota",
+   "alto_cm": 3,
+   "sobre": "libro1",
+   "giro": 6
+  },
+  {
+   "id": "libro3",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "salvia",
+   "alto_cm": 3.5,
+   "sobre": "libro2",
+   "giro": -4
+  },
+  {
+   "id": "libro4",
+   "pieza": "libro",
+   "material": "tela",
+   "color": "mostaza",
+   "alto_cm": 2.5,
+   "sobre": "libro3",
+   "giro": 10
+  },
+  {
+   "id": "taza1",
+   "pieza": "taza",
+   "material": "ceramica",
+   "color": "blanco",
+   "contenido": "cafe",
+   "alto_cm": 9,
+   "junto_a": "libro1",
+   "lado": "derecha",
+   "separacion_cm": 4
+  },
+  {
+   "id": "cuadro1",
+   "pieza": "cuadro",
+   "material": "madera",
+   "alto_cm": 30,
+   "junto_a": "libro1",
+   "lado": "detras",
+   "separacion_cm": 6,
+   "dibujo": "CANVAS 200 160 #f4efe4\nCOLOR #2b3a55\nWIDTH 4\nMOVE 20 130\nLINE 180 130\nMOVE 100 150\nLINE 100 20\nCOLOR #c0392b\nWIDTH 5\nMOVE 30 40\nCURVE 70 150 130 150 170 40\nCOLOR #2b5c8f\nWIDTH 4\nMOVE 135 85\nCURVE 135 104 119 120 100 120\nCURVE 81 120 65 104 65 85\nCURVE 65 66 81 50 100 50\nCURVE 119 50 135 66 135 85\nCLOSE"
+  }
+ ]
+}

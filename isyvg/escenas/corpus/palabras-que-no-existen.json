@@ -1,0 +1,35 @@
+{
+ "caso": "palabras-que-no-existen",
+ "ocurrio": false,
+ "por_que": "Pedir lo que no hay: se dicen todos los problemas de una vez.",
+ "fase": "resolver",
+ "espera": [
+  "CAMARA_DESCONOCIDA:dron",
+  "COLOR_DESCONOCIDO:beige",
+  "CONTENIDO_DESCONOCIDO:jugo",
+  "LUGAR_DESCONOCIDO:jardin",
+  "LUZ_DESCONOCIDA:ventanal",
+  "MATERIAL_DESCONOCIDO:porcelana",
+  "PIEZA_DESCONOCIDA:cuchara"
+ ],
+ "escena": {
+  "escena": "caso",
+  "lugar": "jardin",
+  "luz": "ventanal",
+  "camara": "dron",
+  "cosas": [
+   {
+    "pieza": "cuchara"
+   },
+   {
+    "pieza": "taza",
+    "material": "porcelana",
+    "color": "beige"
+   },
+   {
+    "pieza": "vaso",
+    "contenido": "jugo"
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "escena": "dorada",
+ "lugar": "mesa_marmol",
+ "luz": "dorada",
+ "camara": "producto",
+ "cosas": [
+  {
+   "pieza": "botella",
+   "contenido": "te"
+  },
+  {
+   "pieza": "cuenco",
+   "color": "salvia",
+   "contenido": "leche",
+   "junto_a": "botella"
+  },
+  {
+   "pieza": "naranja",
+   "junto_a": "botella",
+   "lado": "izquierda"
+  }
+ ]
+}

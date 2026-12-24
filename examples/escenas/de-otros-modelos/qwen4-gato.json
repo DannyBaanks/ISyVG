@@ -1,0 +1,40 @@
+{
+ "escena": "Un gato dormido (en un cuadro) junto a una taza de leche",
+ "lugar": "mesa_madera",
+ "luz": {
+  "tipo": "ventana",
+  "lado": "derecha"
+ },
+ "camara": "tres_cuartos",
+ "foco": "taza1",
+ "cosas": [
+  {
+   "id": "taza1",
+   "pieza": "taza",
+   "material": "ceramica",
+   "color": "blanco",
+   "alto_cm": 9,
+   "contenido": "leche"
+  },
+  {
+   "id": "bola1",
+   "pieza": "esfera",
+   "material": "goma",
+   "color": "rojo",
+   "alto_cm": 4,
+   "junto_a": "taza1",
+   "lado": "delante_izquierda",
+   "separacion_cm": 2
+  },
+  {
+   "id": "cuadro1",
+   "pieza": "cuadro",
+   "material": "madera",
+   "alto_cm": 26,
+   "junto_a": "taza1",
+   "lado": "detras",
+   "separacion_cm": 4,
+   "dibujo": "CANVAS 200 160 #f4efe4\nCOLOR #3a2f2a\nWIDTH 4\nFILL #e0a458\nMOVE 145 95\nCURVE 145 120 125 140 100 140\nCURVE 75 140 55 120 55 95\nCURVE 55 70 75 50 100 50\nCURVE 125 50 145 70 145 95\nCLOSE\nFILL #e0a458\nMOVE 94 75\nCURVE 94 88 83 99 70 99\nCURVE 57 99 46 88 46 75\nCURVE 46 62 57 51 70 51\nCURVE 83 51 94 62 94 75\nCLOSE\nFILL #e0a458\nMOVE 50 60\nLINE 52 36\nLINE 70 51\nCLOSE\nFILL #e0a458\nMOVE 76 51\nLINE 92 34\nLINE 95 58\nCLOSE\nFILL none\nWIDTH 7\nMOVE 143 108\nCURVE 168 118 158 146 124 143\nWIDTH 3\nMOVE 57 72\nQUAD 63 79 69 72\nMOVE 77 72\nQUAD 83 79 89 72\nFILL #3a2f2a\nWIDTH 2\nMOVE 70 82\nLINE 76 82\nLINE 73 87\nCLOSE\nWIDTH 2\nMOVE 64 88\nLINE 42 85\nMOVE 64 91\nLINE 42 96\nMOVE 82 88\nLINE 104 85\nMOVE 82 91\nLINE 104 96\nWIDTH 3\nMOVE 140 30\nLINE 156 30\nLINE 140 46\nLINE 156 46\nMOVE 164 14\nLINE 176 14\nLINE 164 26\nLINE 176 26"
+  }
+ ]
+}

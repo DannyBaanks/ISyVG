@@ -12,12 +12,16 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
+escenas = ["Pillow>=10", "numpy>=1.24"]
 
 [project.scripts]
 isyvg = "isyvg.cli:main"
 
 [tool.setuptools]
-packages = ["isyvg", "isyvg.adapters"]
+packages = ["isyvg", "isyvg.adapters", "isyvg.escenas"]
+
+[tool.setuptools.package-data]
+"isyvg.escenas" = ["corpus/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

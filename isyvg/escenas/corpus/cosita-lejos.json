@@ -1,0 +1,24 @@
+{
+ "caso": "cosita-lejos",
+ "ocurrio": false,
+ "por_que": "Una pieza mínima junto a una grande se pierde en el cuadro.",
+ "fase": "revisar",
+ "espera": [
+  "CHICA:esfera",
+  "DISPERSA:producto"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "caja",
+    "alto_cm": 40
+   },
+   {
+    "pieza": "esfera",
+    "alto_cm": 2,
+    "material": "acero"
+   }
+  ]
+ }
+}

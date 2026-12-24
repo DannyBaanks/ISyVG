@@ -1,0 +1,35 @@
+{
+ "escena": "noche",
+ "lugar": "mesa_madera",
+ "luz": {
+  "tipo": "noche",
+  "lado": "derecha"
+ },
+ "camara": "tres_cuartos",
+ "cosas": [
+  {
+   "pieza": "vela"
+  },
+  {
+   "pieza": "libro",
+   "color": "marino",
+   "junto_a": "vela",
+   "lado": "izquierda",
+   "giro": 12
+  },
+  {
+   "id": "libro2",
+   "pieza": "libro",
+   "color": "terracota",
+   "sobre": "libro",
+   "alto_cm": 2,
+   "giro": -8
+  },
+  {
+   "pieza": "taza",
+   "material": "barro",
+   "contenido": "te",
+   "junto_a": "vela"
+  }
+ ]
+}

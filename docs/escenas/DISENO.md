@@ -1,0 +1,127 @@
+# ISyVG fuera del SVG: escenas con materia y luz
+
+Cómo está hecho el SDK de `isyvg/escenas` y por qué. El núcleo de ISyVG no cambió ni una línea.
+
+## 1. Qué lo amarra al SVG
+
+Son las dos cosas, y no pesan igual.
+
+| Capa | Archivo | Qué tan hondo |
+|---|---|---|
+| Formato de salida | `isyvg/svg.py`, `isyvg/cli.py`, `SAVE` en `isyvg/core.py` | Poco. `svg.py` son 70 renglones y solo escribe lo que ya está decidido |
+| Modelo de dibujo | `Path` y `State` en `isyvg/core.py` | Mucho. Todo es un trazo plano con **un** color, un grosor y `CAP`/`JOIN`, que son palabras de SVG |
+| Modelo de escena | `isyvg/scene.py` | Mucho. `z` es orden de pintado, no distancia, y cada cuadro se traduce a texto de la pluma |
+
+Cambiar `svg.py` por algo que escriba PNG daría el mismo dibujo plano en otro archivo. Un trazo no sabe de qué está hecho, de dónde le pega la luz ni qué tiene detrás.
+
+Por eso el resplandor, la viñeta o el grano siempre había que sumarlos después, ya en pixeles y con otro programa.
+
+## 2. La idea: la pluma deja de ser el papel
+
+La pluma se queda como está, exacta y con su DENY. Arriba va un modelo nuevo donde las cosas tienen forma, material y lugar. **Un programa ISyVG pasa a ser un material más**: es la lámina dentro de un cuadro parado en la mesa.
+
+```
+escena (JSON) → resolver → plano → revisar → pintar → medir
+                   │                  │         │        │
+                   └──── cada fallo se anota solo ───────┘
+```
+
+La escena es un dato, no un programa. Por eso un fallo se guarda entero y se puede volver a correr tal cual, cosa que con una función de JavaScript o Python no se puede.
+
+## 3. El vocabulario
+
+Cerrado a propósito. `python3 -m isyvg.escenas palabras` lo imprime completo: dos escenas de ejemplo, los campos, las palabras y cómo se dibuja con la pluma. Es todo lo que un agente necesita leer, y una prueba revisa que los ejemplos y los trazos de la guía funcionen.
+
+| El agente elige | Hay |
+|---|---|
+| `pieza` | taza, vaso, botella, cuenco, plato, libro, vela, naranja, cuadro, esfera, caja, cilindro |
+| `material` | cerámica, barro, vidrio, acero, cobre, oro, madera, mármol, plástico, goma, tela, cera |
+| `luz` | ventana, dorada, nublado, estudio, noche |
+| `camara` | producto, tres_cuartos, a_ras, cenital, detalle |
+| `lugar` | estudio, estudio_oscuro, mesa_madera, mesa_marmol |
+| dónde va | `sobre`, `dentro` (de un cuenco), `junto_a`, `en_cm`, o nada y se acomoda sola |
+
+```json
+{"lugar": "mesa_madera", "luz": "ventana", "cosas": [
+  {"pieza": "libro", "color": "azul", "giro": 18},
+  {"pieza": "taza", "contenido": "cafe", "sobre": "libro"},
+  {"pieza": "naranja", "junto_a": "libro"}]}
+```
+
+Lo que el agente **no** elige, porque ahí es donde se pierde el nivel:
+
+- **Medidas reales.** Una taza mide de 6 a 13 cm y no se puede pedir de 40.
+- **Orillas redondeadas.** Ninguna esquina es perfecta; una esquina perfecta no agarra luz y delata el truco.
+- **Colores que existen.** El blanco y el negro puros se recortan a lo que refleja una superficie real.
+- **Encuadre, enfoque y exposición.** Se calculan y se miden, no se adivinan.
+- **Apoyo.** Nada flota ni se encima: si no cabe, se rechaza y dice qué cambiar.
+
+## 4. Por dónde sale a pixeles
+
+Por Cycles, el trazador de luz de Blender, probado con la versión 5.3.1. Corre en el procesador, con prioridad baja y con la mitad de los núcleos; la tarjeta de video no se toca. Está en `cycles.py` y `cycles_dentro.py`, separado del resto: recibe el plano y las mallas, y devuelve un PNG. Para usar otro motor se cambian esos dos archivos, y ni el vocabulario ni el corpus se enteran.
+
+No escribí un motor propio porque lo que da nivel aquí son los materiales y la luz, y un trazador nuevo tardaría mucho en alcanzar a uno que ya existe. El costo es que quien use esto necesita Blender. Sin él todavía funcionan `revisar` y el corpus.
+
+La misma escena da el mismo PNG, byte por byte, en la misma computadora. En otra, o con otro Blender, no está comprobado. Una foto de 960 × 600 tardó entre 26 y 50 s en una PC de 12 hilos ocupada; una de prueba, de 12 a 18 s.
+
+`revisar` mira la escena sin pintarla: qué tanto se ve de cada cosa, qué la tapa, si queda chica o fuera.
+
+## 5. El corpus que crece solo
+
+Lo común es que un fallo se guarde cuando alguien lo confirma y lo explica. Aquí nadie reporta nada.
+
+**Cómo se anota.** Toda corrida pasa por `Corrida`, en `fallos.py`. Escribe que empezó antes de trabajar y cómo terminó después.
+
+| Qué pasó | Cómo se entera |
+|---|---|
+| La escena está mal | El rechazo se guarda antes de que el agente lo lea |
+| Salió, pero mal | La revisión y la foto se miden: tapada, chica, fuera, quemada, oscura, confundida con el fondo, luz que no llegó |
+| El SDK reventó | Se guarda el error, la fase y el lugar del código |
+| Mataron el proceso | Quedó el inicio sin final; lo anota la **siguiente** corrida |
+
+**Qué se guarda.** La escena tal como llegó, la fase, los códigos, las medidas, el tiempo y qué procesos la llamaron. Nunca lo que el agente opina. También se cuentan las corridas limpias, porque sin ellas no se sabe si 40 fallos son muchos.
+
+**La cura también se anota sola.** Cuando la misma escena vuelve a correr y ese fallo ya no está, se guarda qué cambió entre las dos versiones. A la siguiente vez el mensaje trae lo que ya funcionó:
+
+```
+DENY MATERIAL_DESCONOCIDO cosas[0].material: El material «porcelana» no existe. Hay: …
+Ya pasó 2 veces; antes se arregló con: material → ceramica
+```
+
+Solo cuenta como cura si la corrida pasó de esa fase y sigue siendo la misma escena. Una cosa que se quitó aparece como «quitarla», no como arreglo. Un título, un dibujo o el nombre de otra cosa nunca se ofrecen como cura, porque solo sirven en la escena donde se escribieron; lo crudo sí los guarda.
+
+**Cómo crece el vocabulario.** Las palabras que piden y no existen se cuentan. Si «cuchara» sale veinte veces, esa es la siguiente pieza. No la decide nadie a ojo.
+
+**Dónde vive.**
+
+- Lo crudo, en `~/.local/share/isyvg/fallos/`: un renglón por corrida, solo se agrega. Privado, no sale de tu PC, y el índice se rehace desde ahí.
+- Los casos locales no se copian a ningún lado: se leen de lo crudo, uno por tipo de fallo.
+- Los del repo están en `isyvg/escenas/corpus/`. Pasar uno local al repo es a mano (`corpus --publicar`), porque el repositorio es público.
+
+Unos casos pasaron de verdad y otros se escribieron para cubrir cada tipo de fallo; cada archivo lo dice en `ocurrio`.
+
+## 6. El segundo uso: dibujar lo que se cree ver
+
+No está construido. El diseño lo deja listo en un punto: `revisar` devuelve una fila por cosa con su caja, cuánto se ve y a qué distancia está. Eso es estructura, y se puede comparar con lo que FlowSight saca de una captura (`flowsight_relations.py` ya da cajas y relaciones).
+
+Contra una captura de pantalla haría falta otro `lugar`, «pantalla», con piezas de interfaz (panel, botón, texto) y salida plana por la misma pluma, sin luz ni cámara. Contra una foto no serviría comparar pixeles: la luz y la textura cambian aunque la escena sea la misma.
+
+## 7. Límites
+
+- El registro no sabe si algo se ve **feo** o no parece lo que es. La luz dorada salió azul en mi primera prueba y ningún aviso saltó; lo vi a ojo y de ahí nació `LUZ_NO_LLEGA`. Ese hueco siempre va a existir.
+- Las 12 piezas son de bodegón. No hay gente, plantas, tela suelta, cuartos ni exteriores.
+- La luz que el vidrio concentra sobre la mesa no se calcula; su sombra es una aproximación.
+- Un proceso que muere se anota hasta la corrida siguiente, no en el instante.
+- Si una escena no tiene nombre y no viene de un archivo, sus fallos se guardan pero no se ligan con su cura.
+- Lo probaron tres modelos con solo la guía, dos veces, con los mismos seis pedidos. Con la primera guía llegaron a foto 16 de 18; con la segunda, 18 de 18. Es una corrida por pedido, y la guía se corrigió viendo esos mismos pedidos: con pedidos nuevos no está medido.
+- El ejemplo de la guía se cuela en lo que otros hacen. Con uno solo salieron cinco cuadros que nadie pidió, y dos de tres botellas de producto con cosas de más. Ahora hay dos ejemplos y dice que se ponga solo lo pedido: las tres botellas salieron solas. Solo se repitió la botella; los otros cinco pedidos no se han vuelto a probar. El registro no nota las cosas de más, porque no sabe qué se pidió.
+
+La lista de casos está en [CORPUS.md](CORPUS.md).
+
+## 8. Cómo correrlo
+
+```bash
+python3 -m isyvg.escenas foto examples/escenas/cuadro.json -o cuadro.png
+python3 -m isyvg.escenas fallos
+python3 -m isyvg.escenas corpus --locales
+```

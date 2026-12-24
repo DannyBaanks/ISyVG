@@ -1,0 +1,30 @@
+{
+ "caso": "vela-detras-de-cuadro",
+ "ocurrio": false,
+ "por_que": "Se pide y no se ve.",
+ "fase": "revisar",
+ "espera": [
+  "TAPADA:vela:producto"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "cuadro",
+    "en_cm": [
+     0,
+     0
+    ],
+    "dibujo": "CANVAS 100 100\nFILL #4f7148\nMOVE 20 20\nLINE 80 20\nLINE 50 80\nCLOSE"
+   },
+   {
+    "pieza": "vela",
+    "alto_cm": 6,
+    "en_cm": [
+     0,
+     8
+    ]
+   }
+  ]
+ }
+}

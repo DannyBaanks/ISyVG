@@ -1,0 +1,18 @@
+{
+ "caso": "taza-gigante",
+ "ocurrio": false,
+ "por_que": "El tamaño fuera de lo real es lo que más delata una escena.",
+ "fase": "resolver",
+ "espera": [
+  "TAMANO:taza"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "taza",
+    "alto_cm": 40
+   }
+  ]
+ }
+}

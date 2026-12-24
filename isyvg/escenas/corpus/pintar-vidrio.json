@@ -1,0 +1,24 @@
+{
+ "caso": "pintar-vidrio",
+ "ocurrio": false,
+ "por_que": "Vidrio, metales, madera y mármol traen su color.",
+ "fase": "resolver",
+ "espera": [
+  "NO_SE_PINTA:oro",
+  "NO_SE_PINTA:vidrio"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "vaso",
+    "color": "verde"
+   },
+   {
+    "pieza": "esfera",
+    "material": "oro",
+    "color": "rojo"
+   }
+  ]
+ }
+}

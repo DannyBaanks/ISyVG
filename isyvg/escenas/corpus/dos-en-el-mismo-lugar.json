@@ -1,0 +1,28 @@
+{
+ "caso": "dos-en-el-mismo-lugar",
+ "ocurrio": false,
+ "por_que": "Dos cosas no comparten espacio.",
+ "fase": "resolver",
+ "espera": [
+  "ENCIMADAS:vela:taza"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "taza",
+    "en_cm": [
+     0,
+     0
+    ]
+   },
+   {
+    "pieza": "vela",
+    "en_cm": [
+     2,
+     0
+    ]
+   }
+  ]
+ }
+}

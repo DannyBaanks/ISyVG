@@ -1,0 +1,23 @@
+{
+ "caso": "material-que-no-va",
+ "ocurrio": false,
+ "por_que": "Una naranja de oro y un libro de vidrio.",
+ "fase": "resolver",
+ "espera": [
+  "MATERIAL_NO_VA:libro:vidrio",
+  "MATERIAL_NO_VA:naranja:oro"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "naranja",
+    "material": "oro"
+   },
+   {
+    "pieza": "libro",
+    "material": "vidrio"
+   }
+  ]
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "caso": "dos-lugares-a-la-vez",
+ "ocurrio": false,
+ "por_que": "sobre y en_cm se contradicen.",
+ "fase": "resolver",
+ "espera": [
+  "DOS_LUGARES"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "libro"
+   },
+   {
+    "pieza": "taza",
+    "sobre": "libro",
+    "en_cm": [
+     5,
+     5
+    ]
+   }
+  ]
+ }
+}

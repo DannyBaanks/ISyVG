@@ -1,0 +1,22 @@
+{
+ "caso": "luz-dorada-sin-sol",
+ "ocurrio": true,
+ "por_que": "La pared tapaba el sol y la foto salía azul. Nadie avisó: se vio a ojo, y de ahí nació el aviso LUZ_NO_LLEGA.",
+ "fase": "medir",
+ "espera": [],
+ "escena": {
+  "escena": "caso",
+  "lugar": "mesa_marmol",
+  "luz": "dorada",
+  "cosas": [
+   {
+    "pieza": "botella",
+    "contenido": "te"
+   },
+   {
+    "pieza": "naranja",
+    "junto_a": "botella"
+   }
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "caso": "plato-sobre-cilindro-chico",
+ "ocurrio": false,
+ "por_que": "Lo ancho no cabe sobre lo angosto.",
+ "fase": "resolver",
+ "espera": [
+  "NO_CABE_ENCIMA:cuenco:cilindro"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "cilindro",
+    "alto_cm": 5
+   },
+   {
+    "pieza": "cuenco",
+    "alto_cm": 13,
+    "sobre": "cilindro"
+   }
+  ]
+ }
+}

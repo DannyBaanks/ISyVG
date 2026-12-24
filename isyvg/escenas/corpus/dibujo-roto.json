@@ -1,0 +1,18 @@
+{
+ "caso": "dibujo-roto",
+ "ocurrio": false,
+ "por_que": "El dibujo del cuadro pasa por el mismo intérprete de siempre y trae su mismo DENY.",
+ "fase": "resolver",
+ "espera": [
+  "DIBUJO:OUT_OF_CANVAS"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "cuadro",
+    "dibujo": "CANVAS 100 100\nMOVE 5 5\nLINE 500 5\n"
+   }
+  ]
+ }
+}

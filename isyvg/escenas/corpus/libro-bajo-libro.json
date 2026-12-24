@@ -1,0 +1,30 @@
+{
+ "caso": "libro-bajo-libro",
+ "ocurrio": true,
+ "por_que": "Un libro casi tapado por el que lleva encima no es un error: el aviso salía de más.",
+ "fase": "revisar",
+ "espera": [],
+ "escena": {
+  "escena": "caso",
+  "camara": "tres_cuartos",
+  "cosas": [
+   {
+    "pieza": "vela"
+   },
+   {
+    "pieza": "libro",
+    "color": "marino",
+    "junto_a": "vela",
+    "lado": "izquierda",
+    "giro": 12
+   },
+   {
+    "id": "libro2",
+    "pieza": "libro",
+    "sobre": "libro",
+    "alto_cm": 2,
+    "giro": -8
+   }
+  ]
+ }
+}

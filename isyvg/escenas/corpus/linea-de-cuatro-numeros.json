@@ -1,0 +1,25 @@
+{
+ "caso": "linea-de-cuatro-numeros",
+ "ocurrio": true,
+ "por_que": "GLM escribió LINE con sus dos puntas. Fue lo que más se repitió en el primer examen.",
+ "fase": "resolver",
+ "espera": [
+  "DIBUJO:BAD_ARITY:LINE"
+ ],
+ "escena": {
+  "escena": "prueba",
+  "lugar": "mesa_madera",
+  "luz": "nublado",
+  "camara": "producto",
+  "foco": "cuadro",
+  "cosas": [
+   {
+    "id": "cuadro",
+    "pieza": "cuadro",
+    "material": "madera",
+    "alto_cm": 30,
+    "dibujo": "CANVAS 100 100\nLINE 0 0 10 10"
+   }
+  ]
+ }
+}
