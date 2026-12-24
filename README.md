@@ -57,13 +57,17 @@ Las escenas están en `examples/escenas/`, junto con `desayuno.json` ([foto](doc
 
 ### Cómo pintar una
 
-Hace falta [Blender](https://www.blender.org/download/). Se usa sin abrir ventana y pinta con el procesador, no con la tarjeta de video. Está probado en Linux con Blender 5.3.1. Para poner dibujos en un cuadro también hace falta librsvg.
+Las fotos finales las pinta [Blender](https://www.blender.org/download/) y las rápidas (`--calidad rapida`) **Bob**, un trazador de luz de un solo archivo, sin dependencias. Bob tarda y ocupa mucho menos, pero sus colores no son los mismos: sirve para probar, no para comparar con las fotos de aquí. Blender se usa sin abrir ventana y con el procesador, no con la tarjeta de video (probado en Linux con Blender 5.3.1). Para poner dibujos en un cuadro también hace falta librsvg.
+
+Bob no viene en el repositorio ni se descarga solo. Se instala desde sus [releases](https://github.com/Bndrwe/bob/releases): descarga el binario de tu sistema y `SHA256SUMS`, verifica con `sha256sum -c SHA256SUMS` y deja el binario como `bob` en tu PATH o apunta `ISYVG_BOB` a su ruta. Sin Bob todo sigue funcionando: las rápidas también las pinta Blender y el aviso `MOTOR` dice por qué. Los dos usan la mitad de los núcleos; `--hilos` lo cambia. Con `--motor bob` o `--motor blender` fuerzas uno; `ISYVG_MOTOR` fija el defecto.
 
 ```bash
 pip install -e ".[escenas]"                       # numpy y Pillow
 python3 -m isyvg.escenas palabras                 # la guía completa: piezas, materiales, luces, cámaras
 python3 -m isyvg.escenas revisar mi_escena.json   # qué se ve y qué no, sin pintar
-python3 -m isyvg.escenas foto mi_escena.json -o foto.png
+python3 -m isyvg.escenas foto mi_escena.json -o prueba.png --calidad rapida   # con Bob, para probar
+python3 -m isyvg.escenas foto mi_escena.json -o foto.png                       # con Blender, la final
+python3 -m isyvg.escenas corpus --motor bob       # el corpus pintado de verdad en Bob
 ```
 
 Una escena es un JSON:
@@ -115,7 +119,7 @@ Es una corrida por pedido, y la guía se corrigió viendo esos mismos pedidos. C
 
 - Solo hay cosas de mesa: tazas, vasos, botellas, platos, cuencos, libros, velas, naranjas, cuadros y formas simples. No hay gente, animales, plantas, cuartos ni exteriores.
 - Sabe si algo quedó tapado o fuera del cuadro, pero no si la foto es fea o si le sobran cosas.
-- La misma escena da el mismo PNG en la misma computadora. En otra, o con otro Blender, no está comprobado.
+- La misma escena da el mismo PNG en la misma computadora y con el mismo motor. En otra, o con otra versión del motor, no está comprobado.
 
 El diseño está en [docs/escenas/DISENO.md](docs/escenas/DISENO.md) y los casos en [docs/escenas/CORPUS.md](docs/escenas/CORPUS.md).
 
@@ -151,7 +155,7 @@ Una orden por línea. `#` al inicio de línea, o ` # ` después de una orden, es
 | `CLOSE` | Cierra el path actual; el cursor vuelve a su inicio. |
 | `ID nombre` | Nombra el path actual o, si no hay, el siguiente. |
 | `UNDO [n]` · `REDO [n]` | Deshace o rehace operaciones (no píxeles). Una operación nueva borra lo rehacible. |
-| `SAVE nombre.svg` | Dice dónde guardar; lo escribe quien llama. |
+| `SAVE nombre.svg` | Nombre simple, sin carpetas: se guarda junto al programa. Con `-o` manda quien llama. |
 
 Coordenadas: píxeles del documento, origen arriba a la izquierda, `y` hacia abajo, decimales redondeados a 0.001. Cada punto, incluidos los de control de las curvas, debe estar dentro de `[0,w] x [0,h]`.
 

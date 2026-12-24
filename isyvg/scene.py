@@ -22,7 +22,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
+
+from .core import HEX_RE, NAME_RE, RESERVED_ID_RE
 
 Q = Decimal("0.001")
 
@@ -30,6 +32,7 @@ MAX_INSTANCES = 64
 MAX_SHAPES = 4000          # shapes emitted per frame
 MAX_SEGMENTS = 40000       # segments emitted per frame
 PROPS = ("tx", "ty", "rot", "scale", "cam_x", "cam_y")
+SEG_ARITY = {"LINE": 2, "QUAD": 4, "CURVE": 6}
 
 
 class SceneError(Exception):
@@ -90,11 +93,15 @@ class Scene:
 
     # ------------------------------------------------------------ building
     def add_symbol(self, sym: Symbol) -> None:
+        if not isinstance(getattr(sym, "name", None), str) or not sym.name:
+            raise SceneError("BAD_SYMBOL", repr(getattr(sym, "name", sym)))
         if sym.name in self.symbols:
             raise SceneError("DUP_SYMBOL", sym.name)
         self.symbols[sym.name] = sym
 
     def add_instance(self, inst: Instance) -> None:
+        if not isinstance(getattr(inst, "id", None), str) or not NAME_RE.match(inst.id):
+            raise SceneError("BAD_ID", repr(getattr(inst, "id", inst)))
         if len(self.instances) >= MAX_INSTANCES:
             raise SceneError("BUDGET_INSTANCES", str(MAX_INSTANCES))
         if any(i.id == inst.id for i in self.instances):
@@ -103,45 +110,102 @@ class Scene:
 
     def add_track(self, tr: Track) -> None:
         if tr.prop not in PROPS:
-            raise SceneError("BAD_PROP", tr.prop)
+            raise SceneError("BAD_PROP", repr(tr.prop))
         self.tracks.append(tr)
 
     # ---------------------------------------------------------- checking
     def validate(self) -> None:
-        if not (16 <= self.width <= 2000 and 16 <= self.height <= 2000):
-            raise SceneError("BAD_CANVAS", f"{self.width}x{self.height}")
-        ids = {i.id for i in self.instances}
+        if (isinstance(self.width, bool) or isinstance(self.height, bool)
+                or not isinstance(self.width, int) or not isinstance(self.height, int)
+                or not (16 <= self.width <= 2000 and 16 <= self.height <= 2000)):
+            raise SceneError("BAD_CANVAS", f"{self.width!r}x{self.height!r}")
+        if not isinstance(self.background, str) or not HEX_RE.match(self.background):
+            raise SceneError("BAD_BACKGROUND", repr(self.background))
+        if not isinstance(self.palette, dict):
+            raise SceneError("BAD_PALETTE", repr(self.palette))
+        for name, hex_ in self.palette.items():
+            if not isinstance(name, str) or not NAME_RE.match(name) or name == "none":
+                raise SceneError("BAD_PALETTE_NAME", repr(name))
+            if not isinstance(hex_, str) or not HEX_RE.match(hex_):
+                raise SceneError("BAD_PALETTE_COLOR", f"{name}={hex_!r}")
+        if not isinstance(self.symbols, dict) or not isinstance(self.instances, list) or not isinstance(self.tracks, list):
+            raise SceneError("BAD_SCENE", "symbols/instances/tracks have the wrong type")
+        ids = set()
         for inst in self.instances:
-            if inst.symbol not in self.symbols:
-                raise SceneError("MISSING_SYMBOL", f"{inst.id} -> {inst.symbol}")
-            if not 0.0 <= inst.z <= 1.0:
+            if not isinstance(getattr(inst, "id", None), str) or not NAME_RE.match(inst.id):
+                raise SceneError("BAD_ID", repr(getattr(inst, "id", inst)))
+            if inst.id in ids:
+                raise SceneError("DUP_INSTANCE", inst.id)
+            ids.add(inst.id)
+            if not isinstance(inst.symbol, str) or inst.symbol not in self.symbols:
+                raise SceneError("MISSING_SYMBOL", f"{inst.id} -> {inst.symbol!r}")
+            if not isinstance(inst.layer, str) or not NAME_RE.match(inst.layer):
+                raise SceneError("BAD_LAYER", f"{inst.id} layer={inst.layer!r}")
+            _finite(inst.z, inst.id)
+            if not 0.0 <= float(inst.z) <= 1.0:
                 raise SceneError("BAD_DEPTH", f"{inst.id} z={inst.z}")
+            if not (isinstance(inst.pivot, (tuple, list)) and len(inst.pivot) == 2):
+                raise SceneError("BAD_PIVOT", f"{inst.id} pivot={inst.pivot!r}")
             for v in (inst.tx, inst.ty, inst.rot, inst.scale, *inst.pivot):
                 _finite(v, inst.id)
-            if inst.scale <= 0:
+            if float(inst.scale) <= 0:
                 raise SceneError("BAD_SCALE", f"{inst.id} scale={inst.scale}")
         for tr in self.tracks:
-            if tr.target != "camera" and tr.target not in ids:
-                raise SceneError("UNKNOWN_TARGET", tr.target)
+            if not isinstance(getattr(tr, "target", None), str) or (tr.target != "camera" and tr.target not in ids):
+                raise SceneError("UNKNOWN_TARGET", repr(getattr(tr, "target", tr)))
+            if tr.prop not in PROPS:
+                raise SceneError("BAD_PROP", repr(tr.prop))
             if (tr.prop.startswith("cam_")) != (tr.target == "camera"):
                 raise SceneError("BAD_TRACK_TARGET", f"{tr.target}.{tr.prop}")
-            if not tr.keys:
+            if not isinstance(tr.keys, (list, tuple)) or not tr.keys:
                 raise SceneError("EMPTY_TRACK", f"{tr.target}.{tr.prop}")
-            ts = [t for t, _ in tr.keys]
+            for key in tr.keys:
+                if not (isinstance(key, (tuple, list)) and len(key) == 2):
+                    raise SceneError("BAD_KEYS", f"{tr.target}.{tr.prop} key={key!r}")
+                _finite(key[0], f"{tr.target}.{tr.prop}")
+                _finite(key[1], f"{tr.target}.{tr.prop}")
+            ts = [float(t) for t, _ in tr.keys]
             if ts != sorted(ts) or ts[0] < 0.0 or ts[-1] > 1.0 or len(set(ts)) != len(ts):
                 raise SceneError("BAD_KEYS", f"{tr.target}.{tr.prop}")
-            for _, v in tr.keys:
-                _finite(v, f"{tr.target}.{tr.prop}")
             if self.loop and len(tr.keys) > 1 and abs(tr.keys[0][1] - tr.keys[-1][1]) > 1e-9:
                 if tr.keys[0][0] == 0.0 and tr.keys[-1][0] == 1.0:
                     raise SceneError("LOOP_DISCONTINUOUS", f"{tr.target}.{tr.prop}")
         for sym in self.symbols.values():
-            names = [s.id for s in sym.shapes]
+            if not isinstance(getattr(sym, "shapes", None), (list, tuple)):
+                raise SceneError("BAD_SYMBOL", repr(getattr(sym, "name", sym)))
+            names = []
+            for s in sym.shapes:
+                if not isinstance(getattr(s, "id", None), str) or not NAME_RE.match(s.id):
+                    raise SceneError("BAD_ID", f"{sym.name}.{getattr(s, 'id', s)!r}")
+                names.append(s.id)
+                for inst in self.instances:
+                    if inst.symbol == sym.name:
+                        full = f"{inst.id}_{s.id}"
+                        if len(full) > 64 or RESERVED_ID_RE.match(full):
+                            raise SceneError("BAD_ID", full)
+                if not _color_ok(s.stroke, allow_none=False):
+                    raise SceneError("BAD_STROKE", f"{sym.name}.{s.id} stroke={s.stroke!r}")
+                if not _color_ok(s.fill, allow_none=True):
+                    raise SceneError("BAD_FILL", f"{sym.name}.{s.id} fill={s.fill!r}")
+                _finite(s.width, f"{sym.name}.{s.id}")
+                if not 0 < float(s.width) <= min(self.width, self.height):
+                    raise SceneError("BAD_WIDTH", f"{sym.name}.{s.id} width={s.width!r}")
+                if not isinstance(s.close, bool):
+                    raise SceneError("BAD_SHAPE", f"{sym.name}.{s.id} close={s.close!r}")
+                if not (isinstance(s.start, (tuple, list)) and len(s.start) == 2):
+                    raise SceneError("BAD_SHAPE", f"{sym.name}.{s.id} start={s.start!r}")
+                for v in s.start:
+                    _finite(v, f"{sym.name}.{s.id}")
+                if not isinstance(s.segs, (list, tuple)):
+                    raise SceneError("BAD_SHAPE", f"{sym.name}.{s.id} segs={s.segs!r}")
+                for seg in s.segs:
+                    if not (isinstance(seg, (tuple, list)) and seg and seg[0] in SEG_ARITY
+                            and len(seg) == SEG_ARITY[seg[0]] + 1):
+                        raise SceneError("BAD_SEGMENT", f"{sym.name}.{s.id} seg={seg!r}")
+                    for v in seg[1:]:
+                        _finite(v, f"{sym.name}.{s.id}")
             if len(set(names)) != len(names):
                 raise SceneError("DUP_SHAPE", sym.name)
-            for s in sym.shapes:
-                for v in (*s.start, *(x for seg in s.segs for x in seg[1:])):
-                    _finite(v, f"{sym.name}.{s.id}")
 
     # --------------------------------------------------------- evaluation
     def value(self, target: str, prop: str, t: float, default: float) -> float:
@@ -153,8 +217,10 @@ class Scene:
 
     def frame_program(self, frame: int, frames: int) -> str:
         """ISyVG program text for one frame of an `frames`-frame loop."""
-        if frames < 1 or not 0 <= frame < frames:
-            raise SceneError("BAD_FRAME", f"{frame}/{frames}")
+        if (isinstance(frame, bool) or isinstance(frames, bool)
+                or not isinstance(frame, int) or not isinstance(frames, int)
+                or frames < 1 or not 0 <= frame < frames):
+            raise SceneError("BAD_FRAME", f"{frame!r}/{frames!r}")
         self.validate()
         t = frame / frames
         cam_x = self.value("camera", "cam_x", t, 0.0)
@@ -197,8 +263,19 @@ class Scene:
 
 # ----------------------------------------------------------------- helpers
 def _finite(v: float, where: str) -> None:
-    if not isinstance(v, (int, float)) or not math.isfinite(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise SceneError("NON_FINITE", f"{where}={v!r}")
+    try:
+        ok = math.isfinite(float(v))
+    except OverflowError:  # an int too large to be a coordinate
+        ok = False
+    if not ok:
+        raise SceneError("NON_FINITE", f"{where}={v!r}")
+
+
+def _color_ok(v, allow_none: bool) -> bool:
+    return isinstance(v, str) and (bool(HEX_RE.match(v)) or bool(NAME_RE.match(v))
+                                   and (allow_none or v != "none"))
 
 
 def _sample(keys: list[tuple[float, float]], t: float) -> float:
@@ -214,7 +291,11 @@ def _sample(keys: list[tuple[float, float]], t: float) -> float:
 
 
 def _q(v: float) -> str:
-    s = format(Decimal(repr(v)).quantize(Q, rounding=ROUND_HALF_EVEN), "f")
+    _finite(v, "coordinate")
+    try:
+        s = format(Decimal(repr(float(v))).quantize(Q, rounding=ROUND_HALF_EVEN), "f")
+    except (InvalidOperation, ValueError, OverflowError):
+        raise SceneError("NON_FINITE", f"coordinate={v!r}") from None
     if "." in s:
         s = s.rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
@@ -304,4 +385,11 @@ def ellipse_shape(sid: str, cx: float, cy: float, rx: float, ry: float, **style)
 
 def polyline_shape(sid: str, pts: list[tuple[float, float]], close: bool = True,
                    **style) -> Shape:
-    return Shape(sid, pts[0], [("LINE", x, y) for x, y in pts[1:]], close=close, **style)
+    if not isinstance(pts, (list, tuple)) or not pts:
+        raise SceneError("BAD_SHAPE", "polyline needs at least one point")
+    for p in pts:
+        if not (isinstance(p, (tuple, list)) and len(p) == 2):
+            raise SceneError("BAD_SHAPE", f"point={p!r}")
+        _finite(p[0], sid if isinstance(sid, str) else "polyline")
+        _finite(p[1], sid if isinstance(sid, str) else "polyline")
+    return Shape(sid, tuple(pts[0]), [("LINE", x, y) for x, y in pts[1:]], close=close, **style)

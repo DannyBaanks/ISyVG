@@ -36,9 +36,13 @@ def _check_space(space: dict) -> list[str]:
             raise SamplerError(f"{name}: bounds must be numbers")
         if not (isinstance(lo, (int, float)) and isinstance(hi, (int, float))):
             raise SamplerError(f"{name}: bounds must be numbers")
-        if not (math.isfinite(lo) and math.isfinite(hi)) or lo > hi:
+        try:
+            flo, fhi = float(lo), float(hi)
+        except OverflowError:
+            raise SamplerError(f"{name}: need finite lo <= hi") from None
+        if not (math.isfinite(flo) and math.isfinite(fhi)) or flo > fhi:
             raise SamplerError(f"{name}: need finite lo <= hi")
-        if kind == "int" and (not float(lo).is_integer() or not float(hi).is_integer()):
+        if kind == "int" and (not flo.is_integer() or not fhi.is_integer()):
             raise SamplerError(f"{name}: int bounds must be integers")
     return sorted(space)
 
@@ -66,7 +70,12 @@ def sample(space: dict, n: int, seed, constraints: Iterable[Constraint] = ()) ->
         raise SamplerError("n must be an int in 1..10000")
     if isinstance(seed, bool) or not isinstance(seed, (int, str)):
         raise SamplerError("seed must be int or str")
-    cons = list(constraints)
+    try:
+        cons = list(constraints)
+    except TypeError:
+        raise SamplerError("constraints must be iterable") from None
+    if not all(callable(c) for c in cons):
+        raise SamplerError("constraints must be callable")
     rng = random.Random(f"{seed}|{n}|{'|'.join(names)}")
     out: list[dict] = []
     for _ in range(MAX_ROUNDS):

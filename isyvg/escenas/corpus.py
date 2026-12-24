@@ -9,7 +9,9 @@ repository is a person's decision, because repositories here are public.
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
 from pathlib import Path
 
 from . import fallos, revision
@@ -33,6 +35,8 @@ def casos_locales():
     known = {h for c in casos_repo() for h in c["espera"]}
     for rec in fallos.crudo():
         for h in want.get(rec["run"], ()):
+            if h.startswith("MOTOR:"):
+                continue  # about this computer, not about the scene
             if h not in known and isinstance(rec.get("cruda"), dict) and "cosas" in rec["cruda"]:
                 yield {"caso": re.sub(r"\W+", "-", h).strip("-").lower()[:60], "espera": [h], "fase": idx[h]["fase"], "veces": idx[h]["veces"],
                        "curas": idx[h]["curas"], "escena": rec["cruda"], "origen": "local"}
@@ -48,13 +52,38 @@ def correr(caso):
     return {p.huella for p in revision.avisos(plano, owner, filas)}
 
 
-def probar(casos):
-    """(case, verdict): igual, cambio (what it gives now differs) or con_foto."""
+def _con_motor(caso, motor):
+    """Paint the case with a real engine; DENY cases never reach it."""
+    from . import foto
+    try:
+        resolver(caso["escena"])
+    except Rechazo as e:
+        return {p.huella for p in e.problemas}
+    antes = os.environ.get("ISYVG_FALLOS")
+    os.environ["ISYVG_FALLOS"] = "no"  # the corpus is not a failure to record
+    try:
+        with tempfile.TemporaryDirectory(prefix="isyvg-corpus-") as tmp:
+            r = foto(caso["escena"], Path(tmp) / "foto.png", "rapida", motor=motor)
+    finally:
+        if antes is None:
+            os.environ.pop("ISYVG_FALLOS", None)
+        else:
+            os.environ["ISYVG_FALLOS"] = antes
+    return {p.huella for p in r.avisos if p.codigo != "MOTOR"}
+
+
+def probar(casos, motor=None):
+    """(case, verdict): igual, cambio (what it gives now differs) or con_foto.
+
+    With motor ("bob", "blender", "auto") every case that reaches a
+    picture is really painted and measured, including fase "medir".
+    """
     for c in casos:
-        if c.get("fase", "resolver") not in SIN_FOTO:
+        if motor is None and c.get("fase", "resolver") not in SIN_FOTO:
             yield c, "con_foto", set()
             continue
-        got, want = correr(c), set(c["espera"])
+        got = _con_motor(c, motor) if motor else correr(c)
+        want = set(c["espera"])
         same = want <= got if c["origen"] == "local" else want == got
         yield c, "igual" if same else "cambio", got
 

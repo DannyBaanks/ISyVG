@@ -71,7 +71,17 @@ def main(argv: list[str] | None = None) -> int:
             Path(a.trace).write_text(json.dumps(result.trace, indent=1) + "\n", encoding="utf-8")
         if a.state:
             print(json.dumps(state_dict(result.state), indent=2), file=sys.stderr)
-        out = Path(a.output) if a.output else (base / result.save if result.save else None)
+        if a.output:
+            out = Path(a.output)  # the user's own choice: anywhere they say
+        elif result.save:
+            out = base / result.save
+            # Defence in depth: the program's SAVE must stay in its folder,
+            # symlinks included. The core already rejects folder names.
+            if out.resolve().parent != base.resolve():
+                print(f"ERROR SAVE {result.save} escapes {base}", file=sys.stderr)
+                return 1
+        else:
+            out = None
         if out is None:
             sys.stdout.buffer.write(svg)
         else:

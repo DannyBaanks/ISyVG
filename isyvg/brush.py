@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import random
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 
 Q = Decimal("0.001")
 MAX_N = 2000
@@ -16,7 +16,11 @@ MAX_N = 2000
 
 def _num(v: float) -> str:
     """Same text as core.fmt for a float (via its exact Decimal)."""
-    s = format(Decimal(v).quantize(Q, rounding=ROUND_HALF_EVEN), "f")
+    _finite(v)
+    try:
+        s = format(Decimal(repr(float(v))).quantize(Q, rounding=ROUND_HALF_EVEN), "f")
+    except (InvalidOperation, ValueError, OverflowError):
+        raise ValueError(f"not a finite coordinate: {v!r}") from None
     if "." in s:
         s = s.rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
@@ -26,14 +30,20 @@ def _finite(*vals) -> None:
     for v in vals:
         if isinstance(v, bool) or not isinstance(v, (int, float, Decimal)):
             raise ValueError(f"not a number: {v!r}")
-        if not math.isfinite(float(v)):
+        try:
+            ok = math.isfinite(float(v))
+        except (OverflowError, ValueError):
+            ok = False
+        if not ok:
             raise ValueError(f"not finite: {v!r}")
 
 
 def _points(points) -> list[tuple[float, float]]:
+    if isinstance(points, (str, bytes)) or not hasattr(points, "__iter__"):
+        raise ValueError(f"points must be an iterable of pairs: {points!r}")
     pts = []
     for p in points:
-        if len(p) != 2:
+        if isinstance(p, (str, bytes, dict)) or not hasattr(p, "__len__") or len(p) != 2:
             raise ValueError(f"point needs 2 coordinates: {p!r}")
         _finite(p[0], p[1])
         pts.append((float(p[0]), float(p[1])))
@@ -102,7 +112,7 @@ def dispersion(center, n, radius, seed) -> list[tuple[str, str]]:
 
     Returns (x, y) as ISyVG number strings (0.001, half-even).
     """
-    if len(center) != 2:
+    if isinstance(center, (str, bytes, dict)) or not hasattr(center, "__len__") or len(center) != 2:
         raise ValueError("center needs 2 coordinates")
     _finite(center[0], center[1], radius)
     if isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= MAX_N:

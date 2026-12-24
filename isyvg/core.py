@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 
 MIN_DIM = 1
 MAX_DIM = 8192
@@ -31,6 +31,8 @@ NUM_RE = re.compile(r"^-?\d+(\.\d+)?$")
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$")
 HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 RESERVED_ID_RE = re.compile(r"^(p\d+|layer-.*)$")
+# SAVE names a plain file next to the program: no folders, no dotfiles, no ..
+SAVE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)*\.svg$", re.IGNORECASE)
 COMMENT_RE = re.compile(r"(^|\s)#(\s.*)?$")
 
 CAPS = ("butt", "round", "square")
@@ -156,15 +158,27 @@ def parse_program(source: str) -> list[Op]:
 
 
 def num(tok: str, line: int) -> Decimal:
-    if not NUM_RE.match(tok):
+    if not isinstance(tok, str) or not NUM_RE.match(tok):
         raise Deny("BAD_NUMBER", line, repr(tok))
-    return Decimal(tok).quantize(Q, rounding=ROUND_HALF_EVEN)
+    try:
+        return Decimal(tok).quantize(Q, rounding=ROUND_HALF_EVEN)
+    except InvalidOperation:  # more digits than the decimal context holds
+        raise Deny("BAD_NUMBER", line, f"number too large: {tok[:24]}...") from None
+
+
+def _ascii_int(tok) -> int | None:
+    # str.isdigit() also accepts '\u00b2' and friends, which int() rejects.
+    if not isinstance(tok, str) or not tok.isascii() or not tok.isdigit():
+        return None
+    digits = tok.lstrip("0") or "0"
+    return int(digits) if len(digits) <= 9 else 10**9  # any huge count fails its range check
 
 
 def count(tok: str, line: int) -> int:
-    if not tok.isdigit() or int(tok) < 1:
+    n = _ascii_int(tok)
+    if n is None or n < 1:
         raise Deny("BAD_NUMBER", line, f"count must be an integer >= 1, got {tok!r}")
-    return int(tok)
+    return n
 
 
 def norm_hex(tok: str) -> str:
@@ -319,9 +333,10 @@ def _new_state(canvas: Op) -> State:
     a, ln = canvas.args, canvas.line
     dims = []
     for t in a[:2]:
-        if not t.isdigit() or not (MIN_DIM <= int(t) <= MAX_DIM):
+        d = _ascii_int(t)
+        if d is None or not (MIN_DIM <= d <= MAX_DIM):
             raise Deny("BAD_RANGE", ln, f"CANVAS sides must be integers {MIN_DIM}..{MAX_DIM}")
-        dims.append(int(t))
+        dims.append(d)
     bg = None
     if len(a) == 3:
         if not HEX_RE.match(a[2]):
@@ -352,6 +367,8 @@ def _trace_entry(seq: int, op: Op, st: State) -> dict:
 
 def run(source: str) -> Result:
     """Run a whole program. Raises Deny on any fault; never partial output."""
+    if not isinstance(source, str):
+        raise Deny("BAD_ARGS", 0, "program must be text")
     ops = parse_program(source)
     if not ops:
         raise Deny("NO_CANVAS", 0, "empty program")
@@ -382,8 +399,8 @@ def run(source: str) -> Result:
                 apply(st, again)
                 applied.append(again)
         elif op.name == "SAVE":
-            if not op.args[0].lower().endswith(".svg"):
-                raise Deny("BAD_ARGS", op.line, "SAVE needs a .svg name")
+            if not SAVE_RE.match(op.args[0]):
+                raise Deny("BAD_ARGS", op.line, "SAVE needs a plain .svg file name, no folders")
             save = op.args[0]
         else:
             apply(st, op)
@@ -399,7 +416,10 @@ def run(source: str) -> Result:
 
 
 def fmt(d: Decimal) -> str:
-    s = format(d.quantize(Q), "f")
+    try:
+        s = format(d.quantize(Q, rounding=ROUND_HALF_EVEN), "f")
+    except (InvalidOperation, AttributeError, TypeError):
+        raise ValueError(f"cannot format {d!r} to 0.001") from None
     if "." in s:
         s = s.rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
