@@ -227,7 +227,7 @@ def armar(carpeta: Path, nombre, fps, gif=False):
     pide = [(carpeta / f"{nombre}.mp4", ["-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709",
                                               "-color_trc", "bt709", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-threads", "1", "-movflags", "+faststart"])]
     if gif:
-        pide.append((carpeta / f"{nombre}.gif", ["-vf", "scale=480:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"]))
+        pide.append((carpeta / f"{nombre}.gif", ["-vf", "scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=diff_mode=rectangle"]))
     for sale, como in pide:
         p = subprocess.run([*entra, *como, "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact", str(sale)], capture_output=True, text=True)
         if p.returncode:
