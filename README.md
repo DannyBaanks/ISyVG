@@ -92,6 +92,8 @@ Desde Python: `from isyvg.escenas import foto, revisar`.
 
 Una escena también puede moverse. Dices qué cae, desde dónde y con cuánto empuje, y la física decide lo demás: nada está animado a mano.
 
+<img src="docs/escenas/img/naranja_que_cae.gif" width="560" alt="Una naranja cae junto a un libro azul, rebota, rueda hasta tocarlo y se detiene">
+
 ```json
 {
  "lugar": "mesa_madera",
