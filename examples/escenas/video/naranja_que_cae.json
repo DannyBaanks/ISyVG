@@ -1,0 +1,12 @@
+{
+ "escena": "naranja que cae",
+ "lugar": "mesa_madera",
+ "luz": {"tipo": "ventana", "lado": "izquierda"},
+ "camara": "tres_cuartos",
+ "video": {"segundos": 3, "fps": 24},
+ "cosas": [
+  {"pieza": "libro", "color": "azul", "giro": 18},
+  {"pieza": "taza", "color": "turquesa", "contenido": "cafe", "junto_a": "libro", "lado": "derecha", "separacion_cm": 6},
+  {"pieza": "naranja", "junto_a": "libro", "lado": "izquierda", "separacion_cm": 10, "movimiento": "cae", "desde_cm": 25, "empuje": "suave"}
+ ]
+}

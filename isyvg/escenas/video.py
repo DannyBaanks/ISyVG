@@ -1,0 +1,288 @@
+"""A scene that moves: the same words plus what falls, painted frame by frame.
+
+    {"video": {"segundos": 3, "fps": 24},
+     "cosas": [{"pieza": "libro"},
+               {"pieza": "naranja", "junto_a": "libro", "movimiento": "cae", "desde_cm": 25, "empuje": "suave"}]}
+
+Nothing is animated by hand. The scene is solved as for a picture, Rapier says
+where each thing is at each frame, the camera is placed once so the whole path
+fits, the exposure is measured once, and Bob paints. Same scene, same video.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+
+import numpy as np
+
+from . import bob, fisica
+from .cycles import CALIDAD, MotorError
+from .escena import Plano, Problema, Rechazo, _encuadrar, malla, resolver
+from .fallos import Corrida
+from .vocabulario import PIEZAS
+
+CAMPOS = ("movimiento", "desde_cm", "empuje")
+MOVIMIENTOS = ("cae",)
+
+
+@dataclass
+class Plan:
+    """A solved video: the picture's plan, how long, and what is free to move."""
+    plano: Plano
+    segundos: float
+    fps: int
+    cuerpos: list[dict]
+    caen: list[str]
+
+    @property
+    def cuadros(self):
+        return round(self.segundos * self.fps)
+
+
+@dataclass
+class InformeVideo:
+    plan: Plan
+    fisica: dict
+    avisos: list[Problema]
+    archivos: dict = field(default_factory=dict)
+    carpeta: Path | None = None
+    pintura: dict = field(default_factory=dict)
+
+
+def _entre(v, lo, hi):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi
+
+
+def planificar(raw) -> Plan:
+    """Check what only a video has, solve the rest as a picture. Fail-closed."""
+    mal: list[Problema] = []
+
+    def no(codigo, donde, dice, *huella):
+        mal.append(Problema(codigo, donde, dice, ":".join([codigo, *map(str, huella)])))
+
+    if not isinstance(raw, dict):
+        raise Rechazo([Problema("NO_ES_ESCENA", "", "Una escena es un objeto JSON con «cosas»", "NO_ES_ESCENA")])
+    vid = raw.get("video", {})
+    if not isinstance(vid, dict):
+        no("VIDEO", "video", "«video» es un objeto: {\"segundos\": 3, \"fps\": 24}", "forma")
+        vid = {}
+    for k in vid:
+        if k not in ("segundos", "fps"):
+            no("CAMPO_DESCONOCIDO", f"video.{str(k)[:40]}", "Los campos de «video» son: segundos, fps", "video", str(k)[:40])
+    segundos, fps = vid.get("segundos", 3), vid.get("fps", 24)
+    if not _entre(segundos, 0.5, 10):
+        no("VIDEO", "video.segundos", "Dura de 0.5 a 10 segundos", "segundos")
+    if fps not in fisica.FPS or isinstance(fps, (bool, float)):
+        no("VIDEO", "video.fps", f"Los cuadros por segundo son {', '.join(map(str, fisica.FPS))}", "fps")
+
+    quieta = {k: v for k, v in raw.items() if k != "video"}
+    cosas = raw.get("cosas") if isinstance(raw.get("cosas"), list) else []
+    quieta["cosas"] = [{k: v for k, v in c.items() if k not in CAMPOS} if isinstance(c, dict) else c for c in cosas]
+    mueve = {}
+    for n, c in enumerate(cosas):
+        if not isinstance(c, dict):
+            continue
+        aqui, pieza = f"cosas[{n}]", c.get("pieza")
+        if pieza in fisica.SIN_FISICA:
+            sirven = ", ".join(p for p in PIEZAS if p not in fisica.SIN_FISICA)
+            no("SIN_FISICA", f"{aqui}.pieza", f"En un video todavía no va «{pieza}», porque {fisica.SIN_FISICA[pieza]}. Van: {sirven}", pieza)
+        if "movimiento" not in c:
+            if extra := [k for k in CAMPOS if k in c]:
+                no("SIN_MOVIMIENTO", f"{aqui}.{extra[0]}", f"«{extra[0]}» va junto con \"movimiento\": \"cae\"", extra[0])
+            continue
+        if c["movimiento"] not in MOVIMIENTOS:
+            no("MOVIMIENTO", f"{aqui}.movimiento", f"Por ahora las cosas solo caen: \"movimiento\": \"{MOVIMIENTOS[0]}\"", str(c["movimiento"])[:40])
+        if not _entre(c.get("desde_cm", 20), 0, 100):
+            no("DESDE", f"{aqui}.desde_cm", "Cae desde 0 a 100 cm arriba de su lugar", "desde_cm")
+        if not isinstance(c.get("empuje", "nada"), str) or c.get("empuje", "nada") not in fisica.EMPUJES:
+            no("EMPUJE", f"{aqui}.empuje", f"Los empujes son: {', '.join(fisica.EMPUJES)}", str(c.get("empuje"))[:40])
+        if c.get("contenido"):
+            no("SE_DERRAMA", f"{aqui}.contenido", "Lo que cae va vacío: aquí los líquidos no se derraman", "contenido")
+        if pieza == "vela":
+            no("SE_DERRAMA", f"{aqui}.pieza", "Una vela encendida no puede caer: la flama se pintaría de lado", "vela")
+        mueve[n] = c
+    if cosas and not mueve and not mal:
+        no("SIN_MOVIMIENTO", "cosas", "Nada se mueve. Ponle a una cosa \"movimiento\": \"cae\" y «desde_cm»", "nada")
+    try:
+        plano = resolver(quieta)
+    except Rechazo as e:
+        raise Rechazo([*mal, *e.problemas]) from None
+    if mal:
+        raise Rechazo(mal)
+
+    # Nothing was rejected, so the solved things come in the order they were asked.
+    cual = {c.id: c for c in plano.cosas}
+    cuerpos = []
+    for n, cosa in enumerate(plano.cosas):
+        if n not in mueve:
+            cuerpos.append(fisica.cuerpo(cosa))
+            continue
+        c = mueve[n]
+        meta = next((cual[c[k]] for k in ("junto_a", "sobre") if c.get(k) in cual), None) or next((o for o in plano.cosas if o is not cosa), None)
+        way = np.array(meta.at[:2]) - np.array(cosa.at[:2]) if meta else np.zeros(2)
+        way = way / np.linalg.norm(way) if np.linalg.norm(way) > 1e-6 else np.array([1.0, 0.0])
+        v = way * fisica.EMPUJES[c.get("empuje", "nada")]
+        cuerpos.append(fisica.cuerpo(cosa, c.get("desde_cm", 20) / 100, (float(v[0]), float(v[1]), 0.0)))
+    return Plan(plano, float(segundos), fps, cuerpos, [plano.cosas[n].id for n in mueve])
+
+
+def _poner(plano, cuadro):
+    """The plan with every thing where the physics has it in this frame."""
+    return replace(plano, cosas=[replace(c, pose=(fisica.matriz(cuadro["cosas"][c.id]["q"]), np.array(cuadro["cosas"][c.id]["p"])))
+                                 for c in plano.cosas])
+
+
+def _en_mesa(plano):
+    return [c for c in plano.cosas if c.pose[1][2] > 0]
+
+
+def simular(plan: Plan):
+    """Run the physics and aim the camera. Returns (plan per frame, report, notices)."""
+    sale = fisica.simular(plan.cuerpos, plan.plano.lugar, plan.cuadros, plan.fps)
+    planos = [_poner(plan.plano, f) for f in sale["cuadros"]]
+    # One camera for the whole video, so it has to see all that moves, not only
+    # where it ends. What leaves the table is not followed.
+    fin = {c.id: c.pose for c in planos[-1].cosas}
+    paso = [p.verts for pl in planos[::max(1, plan.fps // 12)] for c in _en_mesa(pl)
+            if max(abs(c.pose[0] - fin[c.id][0]).max() * c.alto, abs(c.pose[1] - fin[c.id][1]).max()) > 0.002 for p in malla(c)]
+    base = replace(planos[-1], cosas=_en_mesa(planos[-1]) or planos[0].cosas)
+    if base.foco not in {c.id for c in base.cosas}:
+        base.foco = None
+    _encuadrar(base, paso)
+    for p in planos:
+        p.mira, p.ojo, p.lente, p.apertura, p.enfoque = base.mira, base.ojo, base.lente, base.apertura, base.enfoque
+    return planos, sale, _avisos(plan, planos, sale)
+
+
+def quieta(k):
+    """Still to the eye: Rapier waits a while before it puts things to sleep."""
+    return k["dormida"] or max(map(abs, k["v"])) < 0.003 and max(map(abs, k["w"])) < 0.05
+
+
+def _avisos(plan, planos, sale):
+    out, fin = [], sale["cuadros"][-1]["cosas"]
+
+    def di(codigo, n, dice, *huella):
+        out.append(Problema(codigo, f"cosas[{n}]", dice, ":".join([codigo, plan.plano.cosas[n].pieza, *huella])))
+
+    for n, c in enumerate(planos[-1].cosas):
+        R, p = c.pose
+        if p[2] < 0:
+            di("SE_CAYO", n, f"«{c.id}» se salió de la mesa y ya no se ve. Usa menos empuje o ponla más al centro")
+            continue
+        if not quieta(fin[c.id]):
+            di("NO_REPOSA", n, f"El video acaba y «{c.id}» todavía se mueve. Dale más segundos")
+        if R[2, 2] < 0.97 and (c.contenido or c.pieza == "vela"):
+            di("VOLCADA", n, f"«{c.id}» se volcó, y " + ("la flama" if c.pieza == "vela" else "lo que tiene adentro") + " se pinta de lado. Usa menos empuje o aléjala")
+        if c.pieza in fisica.HUECAS and any(_encima(pl, c.id, o.id) for pl in planos for o in pl.cosas if o.id != c.id):
+            di("HUECA", n, f"Algo quedó encima de «{c.id}». La física la trata como maciza, así que nada entra en ella")
+    return out
+
+
+def _encima(plano, hueca, otra):
+    """Does the other thing sit on the mouth of a hollow one?"""
+    a, b = (next(c for c in plano.cosas if c.id == k) for k in (hueca, otra))
+    mouth = a.pose[1] + a.pose[0] @ np.array([0, 0, a.alto / 2])
+    near = np.linalg.norm((b.pose[1] - mouth)[:2]) < a.alto * 0.4
+    return near and 0 < b.pose[1][2] - mouth[2] < b.alto / 2 + 0.002
+
+
+def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600):
+    """One PNG per frame with Bob, light measured once. Frames where nothing moved are copied."""
+    size, spp = CALIDAD[calidad]
+    exe = bob.encontrar()
+    if not exe:
+        raise MotorError("SIN_BOB", f"Los videos los pinta Bob y no lo encuentro. {bob.INSTALAR}")
+    listos, antes = [], None
+    with tempfile.TemporaryDirectory(prefix="isyvg-video-") as tmp:
+        tmp = Path(tmp)
+        # Measured with everything at rest, where the video stays the longest.
+        exp = bob._exposicion(exe, planos[-1], tmp, limite, hilos)
+        for n, plano in enumerate(planos):
+            png = carpeta / f"cuadro_{n:03d}.png"
+            pipe, _ = bob.traducir(plano, tmp, size=size, spp=spp, exposure=exp, pipe_name="cuadro.pipe", hilos=hilos)
+            text = pipe.read_bytes()
+            if text == antes:
+                shutil.copyfile(listos[-1], png)
+            else:
+                bob._correr_bob(exe, pipe, "cuadro.png", limite, visibility=False)
+                bob._abrir(tmp / "cuadro.png").save(png, "PNG")
+            listos.append(png)
+            antes = text
+    return listos, {"motor": "bob", "tamano": size, "muestras": spp, "exposicion": exp}
+
+
+def armar(carpeta: Path, nombre, fps, gif=False):
+    """The frames as an MP4 and, if asked, a small GIF."""
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        raise MotorError("SIN_FFMPEG", "Los cuadros ya están pintados. Para armar el video hace falta ffmpeg")
+    entra = [exe, "-v", "error", "-y", "-framerate", str(fps), "-i", str(carpeta / "cuadro_%03d.png")]
+    pide = [(carpeta / f"{nombre}.mp4", ["-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709",
+                                              "-color_trc", "bt709", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-threads", "1", "-movflags", "+faststart"])]
+    if gif:
+        pide.append((carpeta / f"{nombre}.gif", ["-vf", "scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=diff_mode=rectangle"]))
+    for sale, como in pide:
+        p = subprocess.run([*entra, *como, "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact", str(sale)], capture_output=True, text=True)
+        if p.returncode:
+            raise MotorError("FFMPEG_FALLO", p.stderr[-800:])
+    return [s for s, _ in pide]
+
+
+def _acta(raw, info: InformeVideo):
+    """What happened, to be able to check it without watching."""
+    f, plan = info.fisica, info.plan
+    return {
+        "escena": raw, "video": {"segundos": plan.segundos, "fps": plan.fps, "cuadros": plan.cuadros},
+        "fisica": {"motor": f["motor"], "pasos_por_segundo": fisica.HZ, "gravedad": fisica.G, "materia": "estimada, no medida",
+                   "cuerpos": [{k: v for k, v in c.items() if k != "forma"} | {"forma": c["forma"]["tipo"], "masa_kg": f["masas_kg"][c["id"]]} for c in plan.cuerpos],
+                   "energia": f["energia"]},
+        "toques": f["toques"], "cuadros": f["cuadros"], "pintura": info.pintura,
+        "avisos": [p.dict() for p in info.avisos], "sha256": info.archivos,
+    }
+
+
+def video(raw, carpeta, calidad="rapida", hilos=None, gif=False, pinta=True) -> InformeVideo:
+    """Solve, simulate, paint every frame and put them together in `carpeta`.
+
+    Leaves cuadro_NNN.png, <escena>.mp4 and acta.json. With pinta=False it only
+    simulates: about a second, to see what will happen before painting.
+    """
+    from . import _con_memoria, _leer
+    run = Corrida("video", raw)
+    try:
+        with run:
+            if isinstance(raw, Path):
+                raw = _leer(raw, run)
+            run.fase("resolver")
+            plan = planificar(raw)
+            run.fase("pintar")
+            planos, sale, notas = simular(plan)
+            run.fallos(notas, "medir")
+            info = InformeVideo(plan, sale, notas)
+            if pinta:
+                carpeta = Path(carpeta)
+                carpeta.mkdir(parents=True, exist_ok=True)
+                for old in carpeta.glob("cuadro_[0-9][0-9][0-9].png"):   # a longer take must not leave its tail
+                    old.unlink()
+                pngs, info.pintura = pintar(planos, carpeta, calidad, hilos)
+                run.extra["motor"] = {k: info.pintura[k] for k in ("motor", "tamano")}
+                hechos = [*pngs, *armar(carpeta, plan.plano.nombre.replace(" ", "_") or "video", plan.fps, gif)]
+                info.archivos = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in hechos}
+                info.carpeta = carpeta
+                (carpeta / "acta.json").write_text(json.dumps(_acta(raw, info), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            run.fase("medir")
+    except Rechazo as e:
+        _con_memoria(e.problemas)
+        raise Rechazo(e.problemas) from None
+    _con_memoria(info.avisos)
+    return info
+
+
+__all__ = ["CAMPOS", "InformeVideo", "Plan", "planificar", "simular", "video"]

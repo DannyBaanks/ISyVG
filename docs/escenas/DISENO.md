@@ -68,6 +68,19 @@ La misma escena da el mismo PNG, byte por byte, en la misma computadora y con el
 
 `revisar` mira la escena sin pintarla: qué tanto se ve de cada cosa, qué la tapa, si queda chica o fuera.
 
+### Cuando la escena se mueve
+
+Un video es la misma escena más lo que cae. `video.py` la resuelve como foto, `fisica.py` convierte cada cosa en un cuerpo con forma, peso, fricción y rebote, y Rapier (compilación determinista, 480 pasos por segundo) dice dónde está cada uno en cada cuadro. Es un motor aparte, como Bob y Blender: recibe formas y devuelve posiciones, sin saber qué es una taza.
+
+- **Todo pesa.** También lo que nadie empuja. Si el libro se queda quieto es porque la física lo deja quieto.
+- **Las formas son las que se pintan.** Esfera, caja y cilindro exactos; el vaso y la botella, su envolvente. La naranja de la foto es un poco achatada y la que rueda es redonda, porque si no se hundiría en la mesa a cada vuelta. Lo que es hondo o se sostiene recargado se rechaza en vez de fingirlo.
+- **El rodado frena con su propia ley.** Rapier no trae resistencia a rodar; se aplica un par contrario al giro (μ·m·g·r), solo mientras la cosa está apoyada.
+- **Una cámara y una luz para todo el video.** El encuadre cuenta todo el recorrido, no solo dónde acaba, y la exposición se mide una vez. Los cuadros donde nada se movió se copian.
+- **Bob mueve la pieza, no la malla.** Cada malla se guarda una vez y Bob la gira y la pone en su lugar, así la veta de la madera va con ella.
+- **Avisa** si algo se salió de la mesa, si no alcanzó a quedarse quieto, si se volcó algo con líquido o si algo quedó sobre la boca de una cosa hueca, que para la física es maciza.
+
+El plan de usar Rapier como motor aparte es de Muse, que lanzó el mismo reto a tres modelos. La forma de meterlo en el SDK viene de la entrega de Qwen 4 y la física, de la de DeepSeek 4.1.
+
 ## 5. El corpus que crece solo
 
 Lo común es que un fallo se guarde cuando alguien lo confirma y lo explica. Aquí nadie reporta nada.

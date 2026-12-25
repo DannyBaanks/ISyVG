@@ -21,7 +21,7 @@ isyvg = "isyvg.cli:main"
 packages = ["isyvg", "isyvg.adapters", "isyvg.escenas"]
 
 [tool.setuptools.package-data]
-"isyvg.escenas" = ["corpus/*.json"]
+"isyvg.escenas" = ["corpus/*.json", "motor/*.mjs", "motor/package.json", "motor/bun.lock"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

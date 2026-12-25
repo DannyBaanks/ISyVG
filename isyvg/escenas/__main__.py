@@ -1,4 +1,4 @@
-"""python3 -m isyvg.escenas foto|revisar|palabras|fallos|corpus
+"""python3 -m isyvg.escenas foto|revisar|video|palabras|fallos|corpus
 
 Exit codes: 0 drawn or clean, 2 rejected (nothing written), 1 it broke.
 """
@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import Rechazo, corpus, fallos, foto, revisar
+from . import Rechazo, corpus, fallos, fisica, foto, revisar
 from . import vocabulario as v
 
 
@@ -86,6 +86,10 @@ def palabras():
             "  Si son varias cosas, deja de 1 a 5 cm entre ellas y júntalas a una principal. Lo alto va atrás y lo chico adelante",
             "", "MOTOR: «--calidad rapida» sale con Bob, para probar; normal y fina, con Blender. Los colores de Bob",
             "  no son los finales. Si Bob no puede, pinta Blender y avisa. ISYVG_BOB apunta al binario, ISYVG_MOTOR fija el motor",
+            "", "VIDEO: python3 -m isyvg.escenas video escena.json -o carpeta (con --sin-pintar solo simula, para ver qué va a pasar)",
+            "  La misma escena más \"video\": {\"segundos\": 3, \"fps\": 24} (fps " + ", ".join(map(str, fisica.FPS)) + ") y, en lo que cae,",
+            "  \"movimiento\": \"cae\", \"desde_cm\": 25 y \"empuje\": " + ", ".join(fisica.EMPUJES) + ". Empuja hacia la cosa de junto_a",
+            "  Los demás también tienen peso: se mueven si algo los golpea. No van " + ", ".join(fisica.SIN_FISICA) + ", y lo que cae va vacío",
             "", PLUMA]
     return "\n".join(out)
 
@@ -111,6 +115,13 @@ def main(argv=None):
             p.add_argument("--hilos", type=int)
             p.add_argument("--motor", choices=("auto", "bob", "blender"),
                            help="auto: Bob para rapida, Blender para lo demás (defecto; ISYVG_MOTOR)")
+    p = sub.add_parser("video", help="simula lo que cae y lo pinta cuadro por cuadro")
+    p.add_argument("escena", type=Path)
+    p.add_argument("-o", "--salida", type=Path, help="carpeta para los cuadros, el MP4 y acta.json")
+    p.add_argument("--calidad", choices=("rapida", "normal", "fina"), default="rapida")
+    p.add_argument("--hilos", type=int)
+    p.add_argument("--gif", action="store_true", help="también un GIF chico")
+    p.add_argument("--sin-pintar", action="store_true", help="solo la física, en un segundo")
     sub.add_parser("palabras", help="todo el vocabulario")
     p = sub.add_parser("fallos", help="lo que el sistema ha anotado solo")
     p.add_argument("--rehacer", action="store_true", help="vuelve a armar el índice desde lo crudo")
@@ -130,6 +141,10 @@ def main(argv=None):
             r = foto(a.escena, a.salida, a.calidad, hilos=a.hilos, motor=a.motor)
             _informe(r)
             print(f"OK {a.salida} {r.motor['tamano'][0]}x{r.motor['tamano'][1]} motor={r.motor.get('motor', '?')}")
+        elif a.cmd == "video":
+            if not a.salida and not a.sin_pintar:
+                ap.error("falta -o con la carpeta, o --sin-pintar")
+            return _video(a)
         elif a.cmd == "fallos":
             _fallos(a.rehacer)
         elif a.publicar:
@@ -144,6 +159,21 @@ def main(argv=None):
     except (OSError, RuntimeError, KeyError) as e:
         print(f"ERROR {e}", file=sys.stderr)
         return 1
+
+
+def _video(a):
+    from .video import quieta, video
+    r = video(a.escena, a.salida, a.calidad, a.hilos, a.gif, not a.sin_pintar)
+    for t in r.fisica["toques"]:
+        if t["rapidez"] > 0.02:   # the rest only settles
+            print(f"  {t['t']:.2f} s  {' y '.join(f'«{x}»' for x in t['entre'])} se tocan a {t['rapidez']:.2f} m/s")
+    quieto = next((f["t"] for n, f in enumerate(r.fisica["cuadros"]) if all(quieta(c) for g in r.fisica["cuadros"][n:] for c in g["cosas"].values())), None)
+    print("  todo queda quieto a los " + f"{quieto:.2f} s" if quieto is not None else "  algo se sigue moviendo al final")
+    for p in r.avisos:
+        print(f"AVISO {p.codigo} {p.donde}: {p.dice}")
+    if r.carpeta:
+        print(f"OK {r.carpeta} {len(r.fisica['cuadros'])} cuadros de {r.pintura['tamano'][0]}x{r.pintura['tamano'][1]}")
+    return 0
 
 
 def _fallos(again):
