@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "isyvg-video-motor",
+      "dependencies": {
+        "@dimforge/rapier3d-deterministic-compat": "0.21.0",
+      },
+    },
+  },
+  "packages": {
+    "@dimforge/rapier3d-deterministic-compat": ["@dimforge/rapier3d-deterministic-compat@0.21.0", "", {}, "sha512-n7JuU62Obljlgq+OeH2DHhTmRSjRzwuJPl54tS9pFIzVQyvXsO5CH+a5KkIRBtnFWDbg1Zicv9BulG0jfBAopA=="],
+  }
+}

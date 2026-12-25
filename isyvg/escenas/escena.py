@@ -55,6 +55,7 @@ class Cosa:
     giro: float = 0.0
     at: tuple = (0.0, 0.0, 0.0)
     casco: np.ndarray | None = None   # convex outline of its base, placed
+    pose: tuple | None = None         # (rotation 3x3, where its middle is): the physics put it there
 
 
 @dataclass
@@ -439,8 +440,27 @@ def _guardar(cosa, c, n, lista, base, no, aqui):
     cosa.at = (float(x), float(y), base.at[2] + z)
 
 
+def suelta(cosa: Cosa, fino=False):
+    """The parts of a thing that moves, upright, with its middle at the origin.
+
+    The orange of a picture is a bit flat, but it rolls as a ball: drawn as it
+    is, it would sink into the table at every turn. In a video it is round.
+    """
+    out = formas.hacer(cosa.pieza, cosa.alto, fino, cosa.contenido)
+    for p in out:
+        p.verts = p.verts - np.array([0, 0, cosa.alto / 2])
+        if p.papel == "naranja":
+            p.verts = p.verts * (cosa.alto / 2 / np.linalg.norm(p.verts, axis=1, keepdims=True))
+    return out
+
+
 def malla(cosa: Cosa, fino=False):
     """The placed parts of one thing."""
+    if cosa.pose is not None:
+        out = suelta(cosa, fino)
+        for p in out:
+            p.verts = p.verts @ cosa.pose[0].T + cosa.pose[1]
+        return out
     out = formas.hacer(cosa.pieza, cosa.alto, fino, cosa.contenido)
     c, s = cos(cosa.giro), sin(cosa.giro)
     turn = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
@@ -466,12 +486,15 @@ def proyectar(plano, pts, size=FORMATOS):
     return np.stack([size[0] / 2 + d @ r / z * k, size[1] / 2 - d @ u / z * k, z], 1)
 
 
-def _encuadrar(plano):
-    """Place the camera so the subject fills its share, and focus it."""
+def _encuadrar(plano, paso=()):
+    """Place the camera so the subject fills its share, and focus it.
+
+    `paso`: points something goes through in a video; they have to fit too.
+    """
     cam = CAMARAS[plano.camara]
     todas = {c.id: np.concatenate([p.verts for p in malla(c)]) for c in plano.cosas}
     solo = plano.foco and plano.camara == "detalle"
-    pts = todas[plano.foco] if solo else np.concatenate(list(todas.values()))
+    pts = np.concatenate([*([todas[plano.foco]] if solo else todas.values()), *paso])
     a, g = radians(cam["alza"]), radians(cam["giro"])
     away = np.array([sin(g) * cos(a), -cos(g) * cos(a), sin(a)])
     mira = (pts.min(0) + pts.max(0)) / 2
@@ -494,6 +517,8 @@ def _encuadrar(plano):
     foco = plano.foco or max(plano.cosas, key=lambda c: c.alto * (1.2 - abs(c.at[0]))).id
     zs = {k: proyectar(plano, v)[:, 2] for k, v in todas.items()}
     s = float(zs[foco].min() * 0.75 + zs[foco].mean() * 0.25)
+    if len(paso):
+        zs[None] = proyectar(plano, np.concatenate(paso))[:, 2]
     worst = max(max(abs(z.min() - s) / z.min(), abs(z.max() - s) / z.max()) for z in zs.values())
     lens, c = plano.lente / 1000, 0.036 / W * 2.6
     plano.enfoque = s

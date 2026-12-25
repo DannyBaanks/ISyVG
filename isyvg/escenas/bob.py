@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image
 
 from .cycles import CALIDAD, MotorError, _hijo, _lamina
-from .escena import malla
+from .escena import malla, suelta
 from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
 
 INSTALAR = ("Instala Bob desde https://github.com/Bndrwe/bob/releases "
@@ -193,6 +193,18 @@ def _luces(plano):
     return out
 
 
+def _pone(pose):
+    """Bob's words to put a loose part in its pose. It turns x, then y, then z."""
+    R, p = pose
+    ry = math.asin(max(-1.0, min(1.0, -R[2, 0])))
+    if abs(R[2, 0]) > 1 - 1e-9:   # looking straight along: x and z turn the same way, z does it all
+        rx, rz = 0.0, math.atan2(-R[0, 1], R[1, 1])
+    else:
+        rx, rz = math.atan2(R[2, 1], R[2, 2]), math.atan2(R[1, 0], R[0, 0])
+    a = ", ".join(f"{math.degrees(x) + 0.0:.4f}" for x in (rx, ry, rz))
+    return f" | rot({a}) | move({', '.join(f'{float(x) + 0.0:.6f}' for x in p)})"
+
+
 def traducir(plano, outdir, size=(640, 400), spp=32, exposure=None, pipe_name="escena.pipe", hilos=None):
     """Plano -> (pipe path, {part name: cosa id}). Meshes land beside it, and
     those already there are reused: they do not depend on size or exposure."""
@@ -208,13 +220,14 @@ def traducir(plano, outdir, size=(640, 400), spp=32, exposure=None, pipe_name="e
             imagen = f"lamina{i}.png"
             if not (out / imagen).exists():
                 _lamina(cosa.dibujo, out / imagen)  # same librsvg print as Cycles
-        for j, p in enumerate(malla(cosa, True)):
+        # What moves is saved once, loose, and Bob places it: its grain goes with it.
+        for j, p in enumerate(malla(cosa, True) if cosa.pose is None else suelta(cosa, True)):
             name = f"c{i}__{p.papel}{j}"
             duenos[name] = cosa.id
             if not (out / f"{name}.obj").exists():
                 _obj(out / f"{name}.obj", p.verts, p.caras, p.uv)
             lines.append(f'{name} = load("{name}.obj") | smooth(35) | '
-                         f"{_mat_papel(p.papel, cosa, imagen, plano.luz)}")
+                         f"{_mat_papel(p.papel, cosa, imagen, plano.luz)}{_pone(cosa.pose) if cosa.pose else ''}")
     lines += _luces(plano)
     fov_v = math.degrees(2 * math.atan(11.25 / plano.lente))
     ojo = tuple(round(float(x), 5) for x in plano.ojo)

@@ -88,6 +88,33 @@ Tú eliges las cosas y dónde van. El SDK pone las medidas reales, el encuadre, 
 
 Desde Python: `from isyvg.escenas import foto, revisar`.
 
+### Hacer un video
+
+Una escena también puede moverse. Dices qué cae, desde dónde y con cuánto empuje, y la física decide lo demás: nada está animado a mano.
+
+```json
+{
+ "lugar": "mesa_madera",
+ "camara": "tres_cuartos",
+ "video": {"segundos": 3, "fps": 24},
+ "cosas": [
+  {"pieza": "libro", "color": "azul", "giro": 18},
+  {"pieza": "naranja", "junto_a": "libro", "lado": "izquierda", "separacion_cm": 10,
+   "movimiento": "cae", "desde_cm": 25, "empuje": "suave"}
+ ]
+}
+```
+
+```bash
+cd isyvg/escenas/motor && bun install && cd -                                     # Rapier, una sola vez
+python3 -m isyvg.escenas video mi_escena.json --sin-pintar                        # qué va a pasar, en un segundo
+python3 -m isyvg.escenas video mi_escena.json -o carpeta --gif                    # los cuadros, el MP4 y acta.json
+```
+
+La física es de [Rapier](https://rapier.rs), que corre aparte con Bun o Node, y los cuadros los pinta Bob; el MP4 lo arma ffmpeg. Todo lo que está en la mesa tiene peso, así que el libro se mueve si algo lo golpea con fuerza. En `acta.json` queda dónde estuvo cada cosa en cada cuadro, qué tocó a qué y cuánta energía había. El ejemplo completo está en `examples/escenas/video/naranja_que_cae.json`.
+
+Todavía no van el cuenco, el plato ni el cuadro. Los líquidos no se derraman, por eso lo que cae va vacío, y las cosas no se rompen. El peso, la fricción y el rebote de cada material son estimados.
+
 ### Los fallos se anotan solos
 
 Cada corrida se guarda en `~/.local/share/isyvg/fallos/`: la escena, qué falló y, cuando la misma escena vuelve a correr bien, qué cambio la arregló. La siguiente vez, el mensaje de ese fallo ya trae lo que funcionó antes. Nadie tiene que reportar nada, y también se anota si el proceso murió a la mitad.

@@ -1,0 +1,9 @@
+{
+  "name": "isyvg-escenas-motor",
+  "private": true,
+  "type": "module",
+  "description": "Rapier (compilación determinista) para los videos de ISyVG",
+  "dependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0"
+  }
+}

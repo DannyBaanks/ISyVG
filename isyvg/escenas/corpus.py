@@ -44,6 +44,13 @@ def casos_locales():
 
 def correr(caso):
     """Every failure kind the scene gives today, without drawing."""
+    if "video" in caso["escena"]:
+        from .video import planificar
+        try:
+            planificar(caso["escena"])
+        except Rechazo as e:
+            return {p.huella for p in e.problemas}
+        return set()
     try:
         plano = resolver(caso["escena"])
     except Rechazo as e:
@@ -79,10 +86,10 @@ def probar(casos, motor=None):
     picture is really painted and measured, including fase "medir".
     """
     for c in casos:
-        if motor is None and c.get("fase", "resolver") not in SIN_FOTO:
+        if c.get("fase", "resolver") not in SIN_FOTO and (motor is None or "video" in c["escena"]):
             yield c, "con_foto", set()
             continue
-        got = _con_motor(c, motor) if motor else correr(c)
+        got = _con_motor(c, motor) if motor and "video" not in c["escena"] else correr(c)
         want = set(c["espera"])
         same = want <= got if c["origen"] == "local" else want == got
         yield c, "igual" if same else "cambio", got
