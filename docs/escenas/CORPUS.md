@@ -32,6 +32,7 @@ Cada uno es una escena completa en `isyvg/escenas/corpus/` que se vuelve a corre
 | mesa-completa | Control: esta sale limpia. Si un aviso empieza a saltar aquí, el aviso es el roto. | nada, sale limpia |
 | orden-al-reves | Se apoya en algo que viene después en la lista. | `REFERENCIA:orden` |
 | palabras-que-no-existen | Pedir lo que no hay: se dicen todos los problemas de una vez. | `CAMARA_DESCONOCIDA:dron`, `COLOR_DESCONOCIDO:beige`, `CONTENIDO_DESCONOCIDO:jugo`, `LUGAR_DESCONOCIDO:jardin`, `LUZ_DESCONOCIDA:ventanal`, `MATERIAL_DESCONOCIDO:porcelana`, `PIEZA_DESCONOCIDA:cuchara` |
+| pelo-que-se-pide-mal | Se pide cómo cae el pelo en vez de su peso, pelo en una taza y un pelo más largo que la bola. | `CAMPO_DESCONOCIDO:pelo:caida`, `PELO_VALOR:mas_que_la_cosa`, `SIN_PELAJE:taza` |
 | pintar-vidrio | Vidrio, metales, madera y mármol traen su color. | `NO_SE_PINTA:oro`, `NO_SE_PINTA:vidrio` |
 | plato-sobre-cilindro-chico | Lo ancho no cabe sobre lo angosto. | `NO_CABE_ENCIMA:cuenco:cilindro` |
 | sin-cosas | Escena vacía. | `SIN_COSAS` |

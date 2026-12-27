@@ -31,7 +31,14 @@ MATERIALES = {
     "goma": {"receta": "mate", "color": "carbon", "rugoso": 0.62},
     "tela": {"receta": "tela", "color": "azul", "rugoso": 0.9},
     "cera": {"receta": "cera", "color": "crema", "rugoso": 0.42},
+    "pelaje": {"receta": "pelo", "color": "arena", "rugoso": 0.3},
 }
+
+# One format of hair per thing; these words only change its values. How it
+# falls is never asked for: pelo.py works it out from length and weight.
+PELOS = {"corto": 0.9, "medio": 2.2, "largo": 5.0}     # cm
+PELO_CM, PELO_PESO = (0.4, 8), (0.3, 6)
+CAMPOS_PELO = ("tipo", "largo_cm", "peso")
 
 _DURO = ("ceramica", "barro", "acero", "cobre", "oro", "madera", "marmol", "plastico")
 _TODO = (*_DURO, "vidrio", "goma", "cera")
@@ -48,9 +55,9 @@ PIEZAS = {
     "vela": {"alto": (9, 4, 22), "material": "cera", "va": ("cera",)},
     "naranja": {"alto": (7.4, 5, 10), "material": None, "va": ()},
     "cuadro": {"alto": (24, 12, 50), "material": "madera", "va": ("madera", "acero", "oro", "plastico"), "dibujo": True},
-    "esfera": {"alto": (8, 2, 30), "material": "ceramica", "va": _TODO},
-    "caja": {"alto": (8, 1, 40), "material": "madera", "va": _TODO, "apoyo": True},
-    "cilindro": {"alto": (10, 1, 40), "material": "marmol", "va": _TODO, "apoyo": True},
+    "esfera": {"alto": (8, 2, 30), "material": "ceramica", "va": (*_TODO, "pelaje")},
+    "caja": {"alto": (8, 1, 40), "material": "madera", "va": (*_TODO, "pelaje"), "apoyo": True},
+    "cilindro": {"alto": (10, 1, 40), "material": "marmol", "va": (*_TODO, "pelaje"), "apoyo": True},
 }
 
 CONTENIDOS = ("agua", "cafe", "te", "leche")
@@ -95,5 +102,5 @@ QUISO = {"tipo": "pieza", "nombre": "id", "alto": "alto_cm", "altura": "alto_cm"
 
 MAX_COSAS = 24
 CAMPOS_ESCENA = ("escena", "lugar", "luz", "camara", "foco", "cosas")
-CAMPOS_COSA = ("id", "pieza", "material", "color", "alto_cm", "contenido", "dibujo", "giro",
+CAMPOS_COSA = ("id", "pieza", "material", "color", "pelo", "alto_cm", "contenido", "dibujo", "giro",
                "sobre", "dentro", "junto_a", "lado", "separacion_cm", "en_cm")

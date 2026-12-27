@@ -10,7 +10,8 @@ Engines: with motor="auto", the default, Bob paints the quick pictures
 (calidad="rapida") and Blender (Cycles) the final ones, because Bob is much
 faster but its colors differ. "bob" and "blender" force one. ISYVG_MOTOR sets
 the default and ISYVG_BOB the Bob binary path. If Bob cannot paint a quick
-picture Blender does, always with a MOTOR notice that is also recorded.
+picture Blender does, always with a MOTOR notice that is also recorded. Hair
+is always Blender's: Bob has no way to take strands that are already solved.
 """
 
 from __future__ import annotations
@@ -52,7 +53,10 @@ def _pintar(plano, salida, calidad, hilos, motor):
     """Bob for quick pictures, Blender for the rest. Returns (engine report, notices)."""
     from . import bob, cycles
     from .cycles import MotorError
-    if motor == "blender" or (motor == "auto" and calidad != "rapida"):
+    peludas = [c.id for c in plano.cosas if c.pelo]
+    if peludas and motor == "bob":
+        raise MotorError("BOB_SIN_PELO", f"Bob no recibe hebras ya resueltas y «{peludas[0]}» lleva pelaje. Usa --motor blender o auto")
+    if motor == "blender" or peludas or (motor == "auto" and calidad != "rapida"):
         return cycles.tirar(plano, salida, calidad, hilos) | {"motor": "blender"}, []
     if motor == "bob":
         # Explicit means explicit: no binary, actionable error, no paint.

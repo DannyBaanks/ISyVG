@@ -1,0 +1,35 @@
+{
+ "caso": "pelo-que-se-pide-mal",
+ "ocurrio": false,
+ "por_que": "Se pide cómo cae el pelo en vez de su peso, pelo en una taza y un pelo más largo que la bola.",
+ "fase": "resolver",
+ "espera": [
+  "CAMPO_DESCONOCIDO:pelo:caida",
+  "PELO_VALOR:mas_que_la_cosa",
+  "SIN_PELAJE:taza"
+ ],
+ "escena": {
+  "escena": "caso",
+  "cosas": [
+   {
+    "pieza": "esfera",
+    "alto_cm": 13,
+    "material": "pelaje",
+    "pelo": {
+     "tipo": "largo",
+     "caida": "abajo"
+    }
+   },
+   {
+    "pieza": "taza",
+    "pelo": "corto"
+   },
+   {
+    "pieza": "cilindro",
+    "alto_cm": 6,
+    "material": "pelaje",
+    "pelo": "largo"
+   }
+  ]
+ }
+}

@@ -238,6 +238,36 @@ def liso(c, rough=0.8, bump=0.0):
     return r.end(r.pbr(Base_Color=col, Roughness=rough, **kw))
 
 
+def pelo(c, rough):
+    """One strand: darker at the root, lighter at the tip, each a shade apart."""
+    r = Red("pelo")
+    # Light goes through many strands and comes out paler, the more so the
+    # lighter they are: measured against a clay ball of the same colour.
+    y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
+    c = [x ** (1 + y) for x in c[:3]]
+    s = r.n("HairInfo").outputs["Intercept"]
+    who = r.n("Attribute", {"attribute_type": "GEOMETRY", "attribute_name": "tono"}).outputs["Fac"]
+    col = r.mix(r.ramp(s, [(0.0, 0.0), (0.8, 1.0)]), tone(c, 0.42), tone(c, 1.12))
+    k = r.math("MULTIPLY_ADD", who, 0.95, 0.52)
+    col = r.mix(1.0, col, r.n("CombineColor", i0=k, i1=k, i2=k).outputs[0], "MULTIPLY")
+    hair = r.n("BsdfHairPrincipled", {"model": "CHIANG", "parametrization": "COLOR"}, Color=col, Roughness=rough, Radial_Roughness=0.42,
+               Coat=0.0, IOR=1.55, Offset=radians(2.5), Random_Roughness=0.15)
+    return r.end(hair.outputs[0])
+
+
+def hebras(name, pts, rad, shade, mat):
+    n, k = pts.shape[:2]
+    cu = bpy.data.hair_curves.new(name)
+    cu.add_curves([k] * n)
+    cu.attributes["position"].data.foreach_set("vector", pts.astype(np.float32).ravel())
+    cu.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", rad.astype(np.float32).ravel())
+    cu.attributes.new("tono", "FLOAT", "CURVE").data.foreach_set("value", shade.astype(np.float32))
+    cu.materials.append(mat)
+    o = bpy.data.objects.new(name, cu)
+    S.collection.objects.link(o)
+    return o
+
+
 RECETAS = {"esmalte": esmalte, "mate": mate, "metal": metal, "vidrio": vidrio, "madera": madera, "marmol": marmol, "tela": tela, "cera": cera}
 
 
@@ -264,7 +294,12 @@ for c in P["cosas"]:
         key, papel = q["clave"], q["papel"]
         if papel == "cuerpo":
             m = c["material"]
-            mat = RECETAS[m["receta"]](lin(m["tono"]) if m["tono"] else None, m["rugoso"])
+            if "pelo" in c:
+                h = c["pelo"]
+                hebras(f"{c['id']}.pelo", M[h + "p"], M[h + "r"], M[h + "t"], pelo(lin(m["tono"]), m["rugoso"]))
+                mat = liso(tone(lin(m["tono"]), 0.4), 0.9)
+            else:
+                mat = RECETAS[m["receta"]](lin(m["tono"]) if m["tono"] else None, m["rugoso"])
         elif papel in ("agua", "cafe", "te", "leche"):
             mat = liquido(papel)
         elif papel == "lamina":
@@ -387,6 +422,7 @@ S.cycles.seed = 19
 S.cycles.use_animated_seed = False
 S.cycles.max_bounces, S.cycles.transmission_bounces, S.cycles.transparent_max_bounces = 14, 12, 12
 S.cycles.sample_clamp_indirect = 6
+S.cycles_curves.shape = "RIBBONS"
 S.cycles.caustics_reflective = S.cycles.caustics_refractive = False
 r.image_settings.file_format = "OPEN_EXR"
 r.image_settings.color_depth = "32"

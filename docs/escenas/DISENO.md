@@ -35,7 +35,7 @@ Cerrado a propósito. `python3 -m isyvg.escenas palabras` lo imprime completo: d
 | El agente elige | Hay |
 |---|---|
 | `pieza` | taza, vaso, botella, cuenco, plato, libro, vela, naranja, cuadro, esfera, caja, cilindro |
-| `material` | cerámica, barro, vidrio, acero, cobre, oro, madera, mármol, plástico, goma, tela, cera |
+| `material` | cerámica, barro, vidrio, acero, cobre, oro, madera, mármol, plástico, goma, tela, cera, pelaje |
 | `luz` | ventana, dorada, nublado, estudio, noche |
 | `camara` | producto, tres_cuartos, a_ras, cenital, detalle |
 | `lugar` | estudio, estudio_oscuro, mesa_madera, mesa_marmol |
@@ -80,6 +80,20 @@ Un video es la misma escena más lo que cae. `video.py` la resuelve como foto, `
 - **Avisa** si algo se salió de la mesa, si no alcanzó a quedarse quieto, si se volcó algo con líquido o si algo quedó sobre la boca de una cosa hueca, que para la física es maciza.
 
 El plan de usar Rapier como motor aparte es de Muse, que lanzó el mismo reto a tres modelos. La forma de meterlo en el SDK viene de la entrega de Qwen 4 y la física, de la de DeepSeek 4.1.
+
+### El pelo es un sistema, no un dibujo
+
+`pelo.py` no coloca ni posa pelos. Hay **un formato** (`Formato`): largo, grosor, peso, de qué es la fibra y cómo sale de la piel. `corto`, `medio` y `largo` son el mismo formato con otro largo. Lo demás sale de tres capas:
+
+1. **Comportamiento.** Cada mechón es una varilla elástica clavada en la piel que se dobla por su propio peso. Todo cabe en un número, `16·ρ·g·peso·largo³ / (E·grosor²)`: abajo de 1 el pelo se sostiene y arriba de 10 cuelga. Por eso el doble de largo cae ocho veces más, sin que nadie lo escriba. Una prueba lo compara con la misma ecuación integrada por otro camino.
+2. **Relación.** Los mechones se apoyan en la piel, en el pelo que tienen abajo y en la mesa. La dirección de crecimiento es un campo sobre la piel, con su remolino donde nace.
+3. **Dibujo.** Las hebras se leen de los mechones ya resueltos. Cuántas son y qué tan gruesas depende de cuánto mide un pixel ahí, y no cambia nada de lo anterior.
+
+La idea viene de ISyWorld: una tabla de materia (`FIBRAS`, como su `matter.js`) que dice qué valores tienen fuente en `seguro`, el peso sale de la densidad y el dibujo va aparte. Nada en el sistema sabe que la fibra es pelo de animal: una pluma o un pasto serían otra fila y otro formato, pero no están hechos ni probados.
+
+Lo pinta Blender, también en `rapida`. Bob trae un pelo propio, pero ahí la caída se escribe a mano (`lift`, `lie`), no recibe hebras ya resueltas.
+
+Falta: que una cosa aplaste el pelo de otra, que el pelo se mueva en un video y formas de animal.
 
 ## 5. El corpus que crece solo
 

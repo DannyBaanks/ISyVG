@@ -1,0 +1,11 @@
+{
+ "escena": "el mismo pelo",
+ "lugar": "mesa_madera",
+ "luz": "ventana",
+ "camara": "producto",
+ "cosas": [
+  {"id": "corto", "pieza": "esfera", "alto_cm": 13, "material": "pelaje", "color": "arena", "pelo": "corto"},
+  {"id": "ligero", "pieza": "esfera", "alto_cm": 13, "material": "pelaje", "color": "arena", "pelo": {"tipo": "largo", "peso": 0.3}, "junto_a": "corto", "separacion_cm": 3},
+  {"id": "pesado", "pieza": "esfera", "alto_cm": 13, "material": "pelaje", "color": "arena", "pelo": {"tipo": "largo", "peso": 4}, "junto_a": "ligero", "separacion_cm": 3}
+ ]
+}

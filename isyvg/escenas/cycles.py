@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from . import pelo
 from .escena import malla
 from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
 
@@ -86,6 +87,24 @@ def _blender():
     return exe
 
 
+def pixel_en(plano, cosa, size):
+    """Metres that one pixel covers where the thing is."""
+    d = np.linalg.norm(np.array(plano.ojo) - np.array([*cosa.casco.mean(0), cosa.at[2] + cosa.alto / 2]))
+    return float(d * 36 / plano.lente / size[0])
+
+
+def vestir(cosa, partes, pixel):
+    """Skin and strands of a furry thing: together they fill the size it asked for."""
+    suelo = cosa.at[2]
+    pieles, hondo = pelo.bajo_el_pelo([(p.verts, p.caras) for p in partes], cosa.pelo, suelo)
+    semilla = int.from_bytes(cosa.id.encode()[:6], "little") % 2 ** 32
+    abrigo = pelo.pelaje(pieles, cosa.pelo, hondo, semilla=semilla, suelo=suelo)
+    for p, (v, _) in zip(partes, pieles):
+        d, n = abrigo.campo.mira(v)
+        p.verts = v - (d[:, None] + 0.0003) * n
+    return partes, pelo.dibujar(abrigo, pixel, semilla=semilla + 1, suelo=suelo)
+
+
 def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
     """Render to `salida`. Returns what the engine reported."""
     size, samples = CALIDAD[calidad]
@@ -95,7 +114,11 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
         mallas, cosas = {}, []
         for i, c in enumerate(plano.cosas):
             parts = []
-            for j, p in enumerate(malla(c, True)):
+            partes = malla(c, True)
+            if c.pelo:
+                partes, h = vestir(c, partes, pixel_en(plano, c, size))
+                mallas |= {f"c{i}h{k}": v for k, v in (("p", h.puntos), ("r", h.radio), ("t", h.tono))}
+            for j, p in enumerate(partes):
                 key = f"c{i}p{j}"
                 mallas[key + "v"], mallas[key + "f"] = p.verts, p.caras
                 if p.uv is not None:
@@ -105,6 +128,8 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
             d = {"id": c.id, "at": c.at, "partes": parts, "material": m and {
                 "receta": m["receta"], "rugoso": m["rugoso"],
                 "tono": m.get("tono") or (c.color or COLORES[m["color"]] if m["color"] else None)}}
+            if c.pelo:
+                d["pelo"] = f"c{i}h"
             if c.dibujo:
                 d["imagen"] = f"lamina{i}.png"
                 _lamina(c.dibujo, tmp / d["imagen"])

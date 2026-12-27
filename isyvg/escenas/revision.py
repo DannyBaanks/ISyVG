@@ -64,15 +64,18 @@ def mirar(plano):
     return owner, filas
 
 
-def _bordes(owner, n):
-    """Pairs of pixels across the outline of thing n: (inside, outside)."""
+def _bordes(owner, n, halo=0):
+    """Pairs of pixels across the outline of thing n: (inside, outside).
+
+    `halo`: how many pixels its hair reaches past the shape that was measured.
+    """
     mine = owner == n
     out = []
     for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
         # Two pixels out on each side: right at the edge the lens has mixed them.
         a = mine & ~np.roll(mine, (-dy, -dx), (0, 1))
         y, x = np.nonzero(a)
-        yi, xi, yo, xo = y - dy * 2, x - dx * 2, y + dy * 3, x + dx * 3
+        yi, xi, yo, xo = y - dy * 2, x - dx * 2, y + dy * (3 + halo), x + dx * (3 + halo)
         ok = (np.minimum(yi, yo) >= 0) & (np.minimum(xi, xo) >= 0) & (np.maximum(yi, yo) < H) & (np.maximum(xi, xo) < W)
         yi, xi, yo, xo = yi[ok], xi[ok], yo[ok], xo[ok]
         real = mine[yi, xi] & ~mine[yo, xo]
@@ -165,7 +168,8 @@ def avisos(plano, owner, filas, foto=None):
             di("QUEMADA", f, f"{burnt:.0%} de «{f['id']}» salió blanco sin detalle. Usa un color menos claro o la luz nublado", plano.luz)
         if f["material"] == "vidrio":
             continue  # glass is meant to look like what is behind it
-        e = _bordes(owner, n)
+        hair = plano.cosas[n - 1].pelo
+        e = _bordes(owner, n, round(hair.largo * 0.6 / plano.cosas[n - 1].alto * f["caja"][3]) if hair else 0)
         if len(e) < 40:
             continue
         far = np.linalg.norm(lab[e[:, 0], e[:, 1]] - lab[e[:, 2], e[:, 3]], axis=1)
