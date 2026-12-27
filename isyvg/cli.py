@@ -47,8 +47,35 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--scale", type=int, default=8)
     f.add_argument("-o", "--output")
 
+    light = sub.add_parser("lightbox", help="build an offline tracing sheet")
+    light.add_argument("reference")
+    light.add_argument("-o", "--output", required=True)
+    light.add_argument("--end", help="second registered reference")
+    light.add_argument("--frames", type=int, default=1)
+    light.add_argument("--fps", type=int, default=12)
+    inputs = light.add_mutually_exclusive_group()
+    inputs.add_argument("--ink", nargs="+", help="one or more .isyvg drawings")
+    inputs.add_argument("--trace", action="store_true", help="trace dark contours")
+    light.add_argument("--threshold", type=int, default=138)
+    light.add_argument("--tolerance", type=float, default=.65)
+    light.add_argument("--min-area", type=float, default=2)
+
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "lightbox":
+            from .lightbox import lightbox, trace_ink
+
+            ref = Path(a.reference).read_bytes()
+            sources = [Path(p).read_text(encoding="utf-8") for p in a.ink or ()]
+            if a.trace:
+                sources = [trace_ink(ref, threshold=a.threshold, tolerance=a.tolerance,
+                                     min_area=a.min_area)]
+            end = Path(a.end).read_bytes() if a.end else None
+            html = lightbox(ref, sources, end=end, frames=a.frames, fps=a.fps)
+            with Path(a.output).open("xb") as fh:
+                fh.write(html)
+            print(f"OK {a.output}")
+            return 0
         if a.cmd == "flow-trace":
             from .adapters.flow_trace import trace_to_isyvg
 

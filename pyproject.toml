@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 test = ["pytest>=7"]
 escenas = ["Pillow>=10", "numpy>=1.24"]
+lightbox = ["Pillow>=10", "numpy>=1.24", "opencv-python-headless>=4.8"]
 
 [project.scripts]
 isyvg = "isyvg.cli:main"
@@ -21,6 +22,7 @@ isyvg = "isyvg.cli:main"
 packages = ["isyvg", "isyvg.adapters", "isyvg.escenas"]
 
 [tool.setuptools.package-data]
+isyvg = ["lightbox.html"]
 "isyvg.escenas" = ["corpus/*.json", "motor/*.mjs", "motor/package.json", "motor/bun.lock"]
 
 [tool.pytest.ini_options]

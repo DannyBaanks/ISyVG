@@ -1,0 +1,9 @@
+python3 render.py build/final --verify --jobs 4
+96
+192
+288
+384
+480
+576
+verified 576 unique BGR 576 max ops 9159 manifest 951d29698cb017e326a2e238e7e65b8a221b87d809d9630d30715c9b0d39fa65
+exit=0

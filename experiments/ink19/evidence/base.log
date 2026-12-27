@@ -1,0 +1,37 @@
+Sun Dec 20 05:35:10 UTC 2026
+2fee798bade82cea2e1221ae896b5414d18f3f43
+Python 3.12.3
+2.5.3 1.18.1 5.0.0
+ffmpeg version 6.1.1-3ubuntu5+esm15 Copyright (c) 2000-2023 the FFmpeg developers
+libcairo2:amd64	1.18.0-3build1
+libcairo2:i386	1.18.0-3build1
+librsvg2-2:amd64	2.58.0+dfsg-1ubuntu0.1
+librsvg2-2:i386	2.58.0+dfsg-1ubuntu0.1
+python3 control.py
+576 3214075 9159
+240 3848 ops 119972 bytes OK
+241 3864 ops 120376 bytes OK
+242 3884 ops 121188 bytes OK
+243 3976 ops 124416 bytes OK
+244 3976 ops 124596 bytes OK
+245 4019 ops 125935 bytes OK
+246 3978 ops 124601 bytes OK
+247 3999 ops 125284 bytes OK
+248 4273 ops 134921 bytes OK
+249 4321 ops 136476 bytes OK
+250 5238 ops 159777 bytes OK
+251 5281 ops 161081 bytes OK
+252 5228 ops 159194 bytes OK
+253 5247 ops 159774 bytes OK
+254 5224 ops 159246 bytes OK
+255 5173 ops 157871 bytes OK
+256 5136 ops 156941 bytes OK
+257 4919 ops 149389 bytes OK
+258 4875 ops 148136 bytes OK
+259 4789 ops 145687 bytes OK
+260 4724 ops 143933 bytes OK
+261 4621 ops 141421 bytes OK
+262 4584 ops 140234 bytes OK
+263 4487 ops 137388 bytes OK
+witnesses {'fur-digit0': (17, -8), 'fur-digit1': (17, -8), 'fur-digit2': (17, -8), 'fur-digit3': (17, -8), 'keratin-0': (-13, -4), 'keratin-1': (-13, -4), 'keratin-2': (-13, -4), 'keratin-3': (-13, -4), 'wear-lower-0': (57, 26), 'wear-lower-1': (99, 21), 'wear-upper-0': (57, 26), 'wear-upper-1': (99, 21)}
+exit=0

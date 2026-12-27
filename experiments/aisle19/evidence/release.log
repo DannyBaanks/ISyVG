@@ -1,0 +1,12 @@
+Sun Dec 20 05:21:57 UTC 2026
+python3 render.py build/release --jobs 6
+96
+192
+288
+384
+480
+576
+pasillo19.mp4 {'r_frame_rate': '24/1', 'duration': '24.000000', 'nb_frames': '576'}
+pasillo19-manga.mp4 {'r_frame_rate': '24/1', 'duration': '24.000000', 'nb_frames': '576'}
+rendered 576 unique BGR 576 max ops 9159 manifest 951d29698cb017e326a2e238e7e65b8a221b87d809d9630d30715c9b0d39fa65
+exit=0
