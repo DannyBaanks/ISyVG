@@ -45,14 +45,15 @@ class Formato:
         f = FIBRAS[self.fibra]
         return 16 * f["densidad"] * G * self.peso * (self.largo if largo is None else largo) ** 3 / (f["joven"] * self.grosor ** 2)
 
-    def aplastado(self):
+    def aplastado(self, largo=None):
         """Thickness of the coat when its hairs lie on each other."""
-        solid = self.por_cm2 * 1e4 * np.pi * self.grosor ** 2 / 4 * self.largo
-        return min(solid / 0.06, self.largo * 0.45)
+        largo = self.largo if largo is None else largo
+        solid = self.por_cm2 * 1e4 * np.pi * self.grosor ** 2 / 4 * largo
+        return np.minimum(solid / 0.06, largo * 0.45)
 
-    def ancho(self):
+    def ancho(self, largo=None):
         """How wide a lock is: long hair gathers in bigger ones."""
-        return 0.0015 + 0.055 * self.largo
+        return 0.0015 + 0.055 * (self.largo if largo is None else largo)
 
     def con(self, **k):
         return replace(self, **k)
@@ -75,12 +76,14 @@ def normales(verts, caras):
     return _unit(n)[same]
 
 
-def sembrar(verts, caras, n, rng, norm=None):
-    """n points spread evenly over a surface, with their normals."""
+def sembrar(verts, caras, n, rng, norm=None, peso=None):
+    """n points spread over a surface, evenly or by a weight per vertex, with their normals."""
     norm = normales(verts, caras) if norm is None else norm
     tris = np.concatenate([caras[:, [0, 1, 2]], caras[:, [0, 2, 3]]])
     a, b, c = (verts[tris[:, k]] for k in range(3))
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    if peso is not None:
+        area = area * peso[tris].mean(1)
     cum = np.cumsum(area)
     pick = np.searchsorted(cum, (np.arange(n) + rng.random(n)) / n * cum[-1]).clip(0, len(tris) - 1)
     u, v = rng.random(n), rng.random(n)
@@ -110,6 +113,14 @@ class Campo:
         for v, f in pieles:
             self.d = np.minimum(self.d, self._una(v, f, x))
         self.g = np.stack(np.gradient(self.d, self.paso), -1)
+
+    @classmethod
+    def de(cls, valores, lo, paso):
+        """From distances already known on a grid."""
+        c = cls.__new__(cls)
+        c.lo, c.paso, c.n, c.d = np.array(lo, float), float(paso), np.array(valores.shape), valores
+        c.g = np.stack(np.gradient(valores, paso), -1).astype(np.float32)
+        return c
 
     def _una(self, v, f, x):
         rng = np.random.default_rng(5)
@@ -229,6 +240,24 @@ def _recta(q, h, topes):
 
 # ----------------------------------------------------------------- the coat
 @dataclass
+class Reglas:
+    """What changes from place to place on one body; the format of hair does not."""
+    largo: np.ndarray       # (n,) metres
+    inclina: np.ndarray     # (n,) degrees from straight up
+    mechon: np.ndarray      # (n,)
+    puebla: np.ndarray      # (n,) 0 bald, 1 full
+    crece: np.ndarray       # (n, 3) the way it grows; short where ways meet, and there it stands
+
+
+def parejo(f: Formato, crece):
+    """The same everywhere."""
+    def reglas(x):
+        one = np.ones(len(x))
+        return Reglas(one * f.largo, one * f.inclina, one * f.mechon, one, np.broadcast_to(np.array(crece, float), x.shape))
+    return reglas
+
+
+@dataclass
 class Pelaje:
     """Solved locks. This is the behaviour; nothing here knows about pixels."""
     formato: Formato
@@ -239,6 +268,7 @@ class Pelaje:
     pieles: list            # the shapes it covers, and
     hondo: float            # how deep under them the skin is
     campo: Campo            # distance to that skin
+    reglas: object          # points -> Reglas
 
 
 def _ondas(x, escala, rng, n=7):
@@ -247,21 +277,27 @@ def _ondas(x, escala, rng, n=7):
     return (np.sin(x @ k.T + rng.uniform(0, 2 * np.pi, n))[..., None] * rng.normal(size=(n, 3))).sum(-2) / np.sqrt(n)
 
 
-def crecer(normal, raiz, hacia, formato, rng):
+def crecer(normal, raiz, r: Reglas, rng):
     """Where each hair leaves the skin: up from it, leaning along the growth."""
-    t = np.asarray(hacia) + 0.0
-    t = t - (t * normal).sum(-1, keepdims=True) * normal
+    t = r.crece - (r.crece * normal).sum(-1, keepdims=True) * normal
     size = np.ptp(raiz, axis=0).max()
     fuerza = np.minimum(1, np.linalg.norm(t, axis=-1, keepdims=True) * 2)   # at a whorl it stands
     t = _unit(t) * fuerza + 0.2 * _ondas(raiz, size * 0.7, rng)
     t = _unit(t - (t * normal).sum(-1, keepdims=True) * normal)
-    a = np.radians((formato.inclina + rng.normal(0, 7, len(raiz)))[:, None] * (0.35 + 0.65 * fuerza))
+    a = np.radians((r.inclina + rng.normal(0, 7, len(raiz)))[:, None] * (0.35 + 0.65 * fuerza))
     return _unit(normal * np.cos(a) + t * np.sin(a) + rng.normal(0, 0.05, normal.shape))
 
 
-def _raices(pieles, campo, hondo, cuantas, rng):
-    """Roots on the skin, `cuantas(area)` for each shape. Not where one shape hides in another."""
-    x = np.concatenate([sembrar(v, c, max(60, int(cuantas(area(v, c)))), rng)[0] for v, c in pieles])
+def _raices(pieles, campo, hondo, reglas, cuantas, rng):
+    """Roots on the skin, `cuantas(largo)` per square metre. Not where one shape hides in another."""
+    x = []
+    for v, c in pieles:
+        r = reglas(v)
+        peso = cuantas(r.largo) * r.puebla
+        tris = np.concatenate([c[:, [0, 1, 2]], c[:, [0, 2, 3]]])
+        a = np.linalg.norm(np.cross(v[tris[:, 1]] - v[tris[:, 0]], v[tris[:, 2]] - v[tris[:, 0]]), axis=1) / 2
+        x.append(sembrar(v, c, max(60, int((a * peso[tris].mean(1)).sum())), rng, peso=peso)[0])
+    x = np.concatenate(x)
     x = x[campo.mira(x)[0] > hondo - campo.paso * 0.6]
     for _ in range(4):
         d, n = campo.mira(x)
@@ -269,18 +305,23 @@ def _raices(pieles, campo, hondo, cuantas, rng):
     return x, campo.mira(x)[1]
 
 
-def pelaje(pieles, formato: Formato, hondo=0.0, crece=(0.15, -0.55, -1.0), semilla=0, suelo=0.0) -> Pelaje:
-    """Cover closed skins [(verts, caras)] with one format of hair and let it fall."""
+def pelaje(pieles, formato: Formato, hondo=0.0, crece=(0.15, -0.55, -1.0), semilla=0, suelo=0.0, campo=None, reglas=None) -> Pelaje:
+    """Cover closed skins [(verts, caras)] with one format of hair and let it fall.
+
+    `reglas`: where on the body it is longer, flatter or grows another way.
+    """
     rng = np.random.default_rng(semilla)
-    ancho = formato.ancho()
-    campo = Campo(pieles, formato.largo * 1.05)
-    campo.d += hondo
-    raiz, normal = _raices(pieles, campo, hondo, lambda a: a / ancho ** 2, rng)
+    reglas = reglas or parejo(formato, crece)
+    if campo is None:
+        campo = Campo(pieles, formato.largo * 1.05)
+        campo.d += hondo
+    raiz, normal = _raices(pieles, campo, hondo, reglas, lambda x: 1 / formato.ancho(x) ** 2, rng)
     n = len(raiz)
-    largo = formato.largo * np.clip(rng.normal(1, formato.varia, n), 0.55, 1.35)
-    sale = crecer(normal, raiz, np.broadcast_to(np.array(crece, float), raiz.shape), formato, rng)
+    r = reglas(raiz)
+    largo = r.largo * np.clip(rng.normal(1, formato.varia, n), 0.55, 1.35)
+    sale = crecer(normal, raiz, r, rng)
     # Hair lies on hair: each lock has a place in the pile, from the skin to its top.
-    pila = rng.random(n)[:, None] * formato.aplastado()
+    pila = (rng.random(n) * formato.aplastado(r.largo))[:, None]
     sube = np.minimum(1, np.arange(1, NODOS + 1) / NODOS * 1.5)[None]
     piso = 0.0004 + pila * sube
 
@@ -295,7 +336,7 @@ def pelaje(pieles, formato: Formato, hondo=0.0, crece=(0.15, -0.55, -1.0), semil
         g = np.where(abajo[..., None], (0.0, 0.0, 1.0), g)
         return g, np.where(abajo, mesa, (q * g).sum(-1) - lejos)
     forma = colgar(sale, formato.caida(largo), topes) * largo[:, None, None]
-    return Pelaje(formato, raiz, normal, largo, forma, pieles, hondo, campo)
+    return Pelaje(formato, raiz, normal, largo, forma, pieles, hondo, campo, reglas)
 
 
 # ----------------------------------------------------------------- drawing
@@ -304,38 +345,57 @@ class Hebras:
     puntos: np.ndarray     # (n, k, 3)
     radio: np.ndarray      # (n, k)
     tono: np.ndarray       # (n,) 0 to 1, one shade per strand
+    tinte: np.ndarray | None = None   # (n, 3) linear colour, when the coat has more than one
 
 
 def _cercanos(a, na, b, nb, k, peso):
     """The k closest of b for every a, telling both sides of a thin part apart."""
     A, B = (np.hstack([p, n * peso]).astype(np.float32) for p, n in ((a, na), (b, nb)))
-    bb = (B * B).sum(1)
-    out = []
-    for i in range(0, len(A), 4096):
-        d = bb - 2 * A[i:i + 4096] @ B.T
-        near = np.argpartition(d, k, axis=1)[:, :k]
-        out.append(np.take_along_axis(near, np.argsort(np.take_along_axis(d, near, 1), axis=1), 1))
-    return np.concatenate(out)
+    lado = max(0.02, np.ptp(b, axis=0).max() / 24)
+    cel = np.floor((a - b.min(0)) / lado).astype(int)
+    orden = np.lexsort(cel.T)
+    cortes = np.flatnonzero(np.any(np.diff(cel[orden], axis=0), axis=1)) + 1
+    out = np.empty((len(a), k), int)
+    for grupo in np.split(orden, cortes):
+        lo, hi = a[grupo].min(0), a[grupo].max(0)
+        for aire in (0.006, 0.03, 9.0):         # who is around this corner, looking further if few
+            cerca = np.flatnonzero(((b > lo - aire) & (b < hi + aire)).all(1))
+            if len(cerca) >= 4 * k or aire == 9.0:
+                break
+        Bk = B[cerca]
+        bb = (Bk * Bk).sum(1)
+        for i in range(0, len(grupo), 4096):
+            g = grupo[i:i + 4096]
+            d = bb - 2 * A[g] @ Bk.T
+            near = np.argpartition(d, k, axis=1)[:, :k] if len(cerca) > k else np.tile(np.arange(k) % len(cerca), (len(g), 1))
+            out[g] = cerca[np.take_along_axis(near, np.argsort(np.take_along_axis(d, near, 1), axis=1), 1)]
+    return out
 
 
-def dibujar(p: Pelaje, pixel=0.0004, tope=260_000, semilla=1, suelo=0.0) -> Hebras:
+def dibujar(p: Pelaje, pixel=0.0004, tope=260_000, semilla=1, suelo=0.0, cubre=7.0) -> Hebras:
     """Strands for the picture. `pixel`: metres a pixel covers at the coat.
 
     Fewer and thicker from afar, more and finer up close; the locks are the same.
+    `cubre`: layers of strand over each point of skin.
     """
     f = p.formato
     rng = np.random.default_rng(semilla)
-    total = sum(area(v, c) for v, c in p.pieles)
     radio = max(f.grosor / 2, pixel * 0.13)
-    cubre = 7.0      # layers of strand over each point of skin
-    n = int(cubre * total / (f.largo * 0.7 * 2 * radio))
+    cuantas = lambda x: cubre / (np.maximum(x, 1e-3) * 0.7 * 2 * radio)
+    n = 0.0
+    for v, c in p.pieles:
+        r = p.reglas(v)
+        tris = np.concatenate([c[:, [0, 1, 2]], c[:, [0, 2, 3]]])
+        a = np.linalg.norm(np.cross(v[tris[:, 1]] - v[tris[:, 0]], v[tris[:, 2]] - v[tris[:, 0]]), axis=1) / 2
+        n += (a * (cuantas(r.largo) * r.puebla)[tris].mean(1)).sum()
     if n > tope:
-        radio, n = radio * n / tope, tope
-    raiz, normal = _raices(p.pieles, p.campo, p.hondo, lambda a: n * a / total, rng)
+        radio *= n / tope       # cuantas() follows: as many layers, with thicker strands
+    raiz, normal = _raices(p.pieles, p.campo, p.hondo, p.reglas, cuantas, rng)
     n = len(raiz)
+    r = p.reglas(raiz)
     s = np.linspace(0, 1, NODOS + 1)
-    ancho = f.ancho()
-    near = _cercanos(raiz, normal, p.raiz, p.normal, 3, ancho * 3)
+    ancho = f.ancho(r.largo)[:, None]
+    near = _cercanos(raiz, normal, p.raiz, p.normal, 3, float(np.median(ancho)) * 3)
     w = 1 / (np.linalg.norm(raiz[:, None] - p.raiz[near], axis=2) + ancho * 0.25)
     w /= w.sum(1, keepdims=True)
     blend = np.einsum("nk,nkij->nij", w, p.forma[near])
@@ -343,20 +403,20 @@ def dibujar(p: Pelaje, pixel=0.0004, tope=260_000, semilla=1, suelo=0.0) -> Hebr
     # A third are the short soft hairs underneath: the same shape, cut sooner.
     borra = rng.random(n) < 0.4
     corte = np.where(borra, rng.uniform(0.3, 0.7, n), np.clip(rng.normal(0.95, 0.08, n), 0.7, 1.15))
-    m = f.mechon * np.where(borra, rng.uniform(0, 0.5, n), rng.uniform(0.6, 1.1, n))[:, None] * s[None] ** 1.4
+    m = (r.mechon * np.where(borra, rng.uniform(0, 0.5, n), rng.uniform(0.6, 1.1, n))).clip(0, 0.95)[:, None] * s[None] ** 1.4
     lock = p.raiz[own][:, None] + p.forma[own]
     pts = (raiz[:, None] + blend) * (1 - m[..., None]) + lock * m[..., None]
     # Smaller locks inside each lock: strands share their stray in little groups.
     grupo = own * 5 + rng.integers(0, 5, n)
     stray = rng.normal(size=(len(p.raiz) * 5, 3))[grupo] * 1.3 + rng.normal(size=(n, 3)) * 0.7
     bend = rng.normal(size=(n, 3))
-    pts += f.suelto * ancho * (stray[:, None] * s[None, :, None] ** 1.3 + 0.55 * bend[:, None] * np.sin(s * np.pi * 1.6)[None, :, None] * s[None, :, None])
+    pts += f.suelto * ancho[..., None] * (stray[:, None] * s[None, :, None] ** 1.3 + 0.55 * bend[:, None] * np.sin(s * np.pi * 1.6)[None, :, None] * s[None, :, None])
     # Cut to its own length.
     at = np.minimum(corte, 1)[:, None] * s[None] * NODOS
     i = np.minimum(at.astype(int), NODOS - 1)
-    r = (at - i)[..., None]
+    t = (at - i)[..., None]
     row = np.arange(n)[:, None]
-    pts = pts[row, i] * (1 - r) + pts[row, i + 1] * r
+    pts = pts[row, i] * (1 - t) + pts[row, i + 1] * t
     d, g = p.campo.mira(pts)
     pts += np.maximum(0.0002 - d, 0)[..., None] * g
     pts[:, 0] = raiz - normal * 0.0003

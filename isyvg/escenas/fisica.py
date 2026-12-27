@@ -47,7 +47,7 @@ HUECAS = tuple(LLENO)
 
 # What stands on nothing analytic yet. A solid shape in its place would lie:
 # an orange would rest on an invisible lid instead of going in.
-SIN_FISICA = {"cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
+SIN_FISICA = {"gato": "no es una cosa rígida", "cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
 
 
 def _forma(cosa):

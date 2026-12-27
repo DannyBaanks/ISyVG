@@ -17,7 +17,7 @@ from math import ceil, cos, hypot, isfinite, pi, radians, sin
 
 import numpy as np
 
-from . import formas, pelo
+from . import animal, formas, pelo
 from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, CAMPOS_PELO, COLORES, CONTENIDOS, LADOS, LUCES, LUGARES,
                           MATERIALES, MAX_COSAS, PELO_CM, PELO_PESO, PELOS, PIEZAS, QUISO, RUEDAN)
 
@@ -179,7 +179,7 @@ def _pelo(c, material, alto, pieza, no, palabra, aqui):
         if k not in CAMPOS_PELO:
             no("CAMPO_DESCONOCIDO", f"{aqui}.pelo.{str(k)[:40]}", f"{_cerca(k, CAMPOS_PELO)}Los campos de «pelo» son: {', '.join(CAMPOS_PELO)}. Cómo cae no se pide: sale de su largo y su peso", "pelo", str(k)[:40])
     tipo = palabra(dice.get("tipo", "corto"), PELOS, "PELO_DESCONOCIDO", f"{aqui}.pelo.tipo", "El pelo")
-    cm, peso = dice.get("largo_cm", PELOS.get(tipo, 1)), dice.get("peso", 1)
+    cm, peso = dice.get("largo_cm", PIEZAS[pieza].get("pelos", PELOS).get(tipo, 1)), dice.get("peso", 1)
     if not _numero(cm) or not PELO_CM[0] <= cm <= PELO_CM[1]:
         no("PELO_VALOR", f"{aqui}.pelo.largo_cm", f"El pelo mide de {PELO_CM[0]} a {PELO_CM[1]} cm", "largo_cm")
     elif cm > alto * 50:
@@ -527,6 +527,9 @@ def _encuadrar(plano, paso=()):
     cam = CAMARAS[plano.camara]
     todas = {c.id: np.concatenate([p.verts for p in malla(c)]) for c in plano.cosas}
     solo = plano.foco and plano.camara == "detalle"
+    if solo and (c := next(c for c in plano.cosas if c.id == plano.foco)).pieza in animal.ANIMALES:
+        v = todas[c.id]      # up close, an animal is its face
+        todas[c.id] = v[v[:, 2] > c.at[2] + c.alto * animal.cara_desde(c.pieza)]
     pts = np.concatenate([*([todas[plano.foco]] if solo else todas.values()), *paso])
     a, g = radians(cam["alza"]), radians(cam["giro"])
     away = np.array([sin(g) * cos(a), -cos(g) * cos(a), sin(a)])

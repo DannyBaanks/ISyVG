@@ -238,16 +238,48 @@ def liso(c, rough=0.8, bump=0.0):
     return r.end(r.pbr(Base_Color=col, Roughness=rough, **kw))
 
 
+def paler(c):
+    return c ** (1 + c @ np.array([0.2126, 0.7152, 0.0722]))[..., None] if c.ndim > 1 else c ** (1 + c @ np.array([0.2126, 0.7152, 0.0722]))
+
+
+def piel(*_):
+    """Skin painted by vertex: the coat's own colour below it, bare nose, ears and eyelids."""
+    r = Red("piel")
+    col = r.n("Attribute", {"attribute_type": "GEOMETRY", "attribute_name": "color"}).outputs["Color"]
+    return r.end(r.pbr(Base_Color=col, Roughness=0.42, Subsurface_Weight=0.12, Subsurface_Radius=(0.002, 0.0008, 0.0005), Subsurface_Scale=1.0,
+                       Specular_IOR_Level=0.4, Normal=r.bump(r.noise(2600, 3), 0.0002, 0.35)))
+
+
+def ojo(iris):
+    """A cat's eye, looking along its own z: slit, fibres, dark ring, wet surface."""
+    r = Red("ojo")
+    x, y, z = r.n("SeparateXYZ", i0=r.obj).outputs
+    rad = r.math("SQRT", r.math("ADD", r.math("MULTIPLY", x, x), r.math("MULTIPLY", y, y)))   # 0 centre, 1 rim of the ball
+    ang = r.math("ARCTAN2", y, x)
+    fib = r.noise(1.0, 4, 0.6, vec=r.n("CombineXYZ", i0=r.math("MULTIPLY", ang, 7.0), i1=r.math("MULTIPLY", rad, 1.5), i2=0.0).outputs[0])
+    deep, pale = tone(iris, 0.55), tone(iris, 1.25)
+    col = r.mix(r.ramp(rad, [(0.12, 0.0), (0.6, 1.0)]), (iris[0] * 1.5, iris[1] * 0.95, iris[2] * 0.5, 1), pale)
+    col = r.mix(r.ramp(fib, [(0.35, 0.75), (0.62, 0.0)]), col, deep)
+    col = r.mix(r.ramp(rad, [(0.74, 0.0), (0.88, 1.0)]), col, (0.012, 0.008, 0.006, 1))
+    slit = r.math("ADD", r.math("POWER", r.math("ABSOLUTE", r.math("DIVIDE", x, 0.24)), 1.7), r.math("POWER", r.math("ABSOLUTE", r.math("DIVIDE", y, 0.58)), 1.9))
+    col = r.mix(r.ramp(slit, [(0.9, 1.0), (1.0, 0.0)]), col, (0.002, 0.002, 0.002, 1))
+    return r.end(r.pbr(Base_Color=col, Roughness=0.35, Coat_Weight=1.0, Coat_Roughness=0.012, Coat_IOR=1.45))
+
+
 def pelo(c, rough):
     """One strand: darker at the root, lighter at the tip, each a shade apart."""
     r = Red("pelo")
     # Light goes through many strands and comes out paler, the more so the
     # lighter they are: measured against a clay ball of the same colour.
-    y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
-    c = [x ** (1 + y) for x in c[:3]]
+    if c is None:            # painted strand by strand, already corrected
+        own = r.n("Attribute", {"attribute_type": "GEOMETRY", "attribute_name": "tinte"}).outputs["Color"]
+        dark, light = (r.mix(1.0, own, (k, k, k, 1), "MULTIPLY") for k in (0.5, 1.12))
+    else:
+        c = list(paler(np.array(c[:3])))
+        dark, light = tone(c, 0.42), tone(c, 1.12)
     s = r.n("HairInfo").outputs["Intercept"]
     who = r.n("Attribute", {"attribute_type": "GEOMETRY", "attribute_name": "tono"}).outputs["Fac"]
-    col = r.mix(r.ramp(s, [(0.0, 0.0), (0.8, 1.0)]), tone(c, 0.42), tone(c, 1.12))
+    col = r.mix(r.ramp(s, [(0.0, 0.0), (0.8, 1.0)]), dark, light)
     k = r.math("MULTIPLY_ADD", who, 0.95, 0.52)
     col = r.mix(1.0, col, r.n("CombineColor", i0=k, i1=k, i2=k).outputs[0], "MULTIPLY")
     hair = r.n("BsdfHairPrincipled", {"model": "CHIANG", "parametrization": "COLOR"}, Color=col, Roughness=rough, Radial_Roughness=0.42,
@@ -255,13 +287,16 @@ def pelo(c, rough):
     return r.end(hair.outputs[0])
 
 
-def hebras(name, pts, rad, shade, mat):
+def hebras(name, pts, rad, shade, mat, tint=None):
     n, k = pts.shape[:2]
     cu = bpy.data.hair_curves.new(name)
     cu.add_curves([k] * n)
     cu.attributes["position"].data.foreach_set("vector", pts.astype(np.float32).ravel())
     cu.attributes.new("radius", "FLOAT", "POINT").data.foreach_set("value", rad.astype(np.float32).ravel())
     cu.attributes.new("tono", "FLOAT", "CURVE").data.foreach_set("value", shade.astype(np.float32))
+    if tint is not None:
+        rgba = np.concatenate([paler(np.asarray(tint, float)), np.ones((n, 1))], 1)
+        cu.attributes.new("tinte", "FLOAT_COLOR", "CURVE").data.foreach_set("color", rgba.astype(np.float32).ravel())
     cu.materials.append(mat)
     o = bpy.data.objects.new(name, cu)
     S.collection.objects.link(o)
@@ -290,6 +325,14 @@ def objeto(name, verts, faces, mat, smooth=True, uv=None, at=None):
 
 
 for c in P["cosas"]:
+    for h in c.get("hebras", ()):
+        hebras(f"{c['id']}.{h}", M[h + "p"], M[h + "r"], M[h + "t"], pelo(None, 0.3), M[h + "c"])
+    for e in c.get("ojos", ()):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1)
+        o = bpy.context.object
+        o.matrix_world = Matrix(e["marco"])
+        o.data.shade_smooth()
+        o.data.materials.append(ojo(lin(e["iris"])))
     for q in c["partes"]:
         key, papel = q["clave"], q["papel"]
         if papel == "cuerpo":
@@ -300,6 +343,8 @@ for c in P["cosas"]:
                 mat = liso(tone(lin(m["tono"]), 0.4), 0.9)
             else:
                 mat = RECETAS[m["receta"]](lin(m["tono"]) if m["tono"] else None, m["rugoso"])
+        elif papel == "piel":
+            mat = piel()
         elif papel in ("agua", "cafe", "te", "leche"):
             mat = liquido(papel)
         elif papel == "lamina":
@@ -313,6 +358,9 @@ for c in P["cosas"]:
         o = objeto(f"{c['id']}.{papel}", M[key + "v"], M[key + "f"], mat, uv=M[key + "u"] if key + "u" in M else None, at=c["at"])
         if papel == "flama":
             o.visible_shadow = False
+        if key + "c" in M:
+            rgba = np.concatenate([M[key + "c"], np.ones((len(M[key + "c"]), 1))], 1)
+            o.data.attributes.new("color", "FLOAT_COLOR", "POINT").data.foreach_set("color", rgba.astype(np.float32).ravel())
 
 
 # -------------------------------------------------------------------- set

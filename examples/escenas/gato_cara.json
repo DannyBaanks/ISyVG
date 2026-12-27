@@ -1,0 +1,8 @@
+{
+ "escena": "cara de gato",
+ "lugar": "mesa_madera",
+ "luz": "estudio",
+ "camara": "detalle",
+ "foco": "gato",
+ "cosas": [{"pieza": "gato", "color": "#c9803a", "giro": 8}]
+}

@@ -1,0 +1,7 @@
+{
+ "escena": "gato sentado",
+ "lugar": "mesa_madera",
+ "luz": "estudio",
+ "camara": "producto",
+ "cosas": [{"pieza": "gato", "color": "#c9803a", "giro": 36}]
+}
