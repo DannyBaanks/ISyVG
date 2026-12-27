@@ -7,9 +7,11 @@ Describe una escena 3D en JSON y genera una foto o un video. Elige los materiale
   <a href="examples/escenas/video/peluda_que_cae.json"><img src="docs/escenas/img/peluda_que_cae.gif" width="390" alt="Una pelota peluda roza un cojín mientras una naranja cae sobre él y comprime las fibras"></a>
 </p>
 
-[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
+[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
 
 ## Pelaje y gravedad
+
+En la [caída de la pelota turquesa](docs/escenas/img/peluda_que_cae.mp4), fíjate en cómo se aplasta el pelo contra la mesa y vuelve a levantarse. Cuando la pelota se detiene, se reduce el parpadeo entre las hebras. El [antes y después](docs/escenas/img/pelaje_antes_y_despues.mp4) muestra el cambio en el GIF a velocidad normal y repite el choque de cerca a media velocidad.
 
 En el [gato gris](examples/escenas/gato_gris.json), cada zona del cuerpo determina en qué dirección crece el pelo. En las [tres esferas](examples/escenas/pelaje.json) solo cambian el largo y el peso de las hebras. Fíjate en cómo cae el pelo largo al aumentar el peso de 0.3 a 4.
 
@@ -17,6 +19,19 @@ En el [gato gris](examples/escenas/gato_gris.json), cada zona del cuerpo determi
   <a href="examples/escenas/gato_gris.json"><img src="docs/escenas/img/gato_gris.jpg" width="390" alt="Gato gris de pelo largo junto a una taza turquesa con leche"></a>
   <a href="examples/escenas/pelaje.json"><img src="docs/escenas/img/pelaje.jpg" width="390" alt="Tres esferas con pelo corto, largo ligero y largo pesado, de izquierda a derecha"></a>
 </p>
+
+### ¿Qué cambia al estabilizar el video?
+
+Probamos tres filtros de Qwen4, DeepSeek V4.1 Flash y GLM 5.3 sobre los mismos cuadros de Blender. GLM redujo más el parpadeo entre los tres, pero deformó el borde de la pelota en el choque. Qwen conservó mejor la silueta y redujo parte del ruido. DeepSeek apenas cambió la toma. ISyVG usa su propio filtro, que también puedes comparar en el visor.
+
+[Comparar los tres filtros (MP4)](docs/escenas/img/pelaje_modelos.mp4) · [Descargar el visor interactivo](docs/escenas/visor-pelaje.html?raw=true) · [Ver el método y los resultados](docs/escenas/PELAJE.md)
+
+<details>
+<summary>Ver el choque y el parpadeo del pelo en reposo</summary>
+
+![El choque de la pelota en el original y en cada filtro. Abajo, los cambios entre cuadros resaltan las hebras que parpadean.](docs/escenas/img/pelaje_impacto.png)
+
+</details>
 
 ## Materiales y luz
 
@@ -75,6 +90,8 @@ python3 -m isyvg.escenas video examples/escenas/video/peluda_que_cae.json -o tom
 ```
 
 La carpeta contiene los PNG, el MP4, el GIF y `acta.json`, que registra las posiciones, los contactos y la energía. En una pieza con `"material": "pelaje"`, las hebras se retrasan por inercia, se comprimen al tocar otra superficie y recuperan su forma al separarse.
+
+La [estabilización del pelaje](docs/escenas/DISENO.md#el-pelo-que-se-mueve) se aplica automáticamente antes de guardar los PNG. ISyVG compara cuadros vecinos para reducir el ruido de Cycles en las zonas quietas. Cuando detecta movimiento, corta la mezcla para conservar los bordes. El GIF usa un patrón de puntos fijo para que el fondo permanezca estable. La simulación y los contactos se calculan antes de estos pasos.
 
 ### Elegir el motor
 
