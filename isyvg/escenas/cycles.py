@@ -14,11 +14,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+from collections import deque
 from contextlib import suppress
+from itertools import chain, repeat
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from . import animal, pelo, pelo_vivo
 from .escena import malla, suelta
@@ -190,11 +192,11 @@ def _fallo(proc, log):
     return MotorError("BLENDER_FALLO", f"salida {proc.returncode}: " + " | ".join(tail)[-1500:])
 
 
-def _guardar(foto, salida: Path):
+def _guardar(foto: Image.Image, salida: Path):
     salida.parent.mkdir(parents=True, exist_ok=True)
     part = salida.with_name(salida.name + ".part")
     # Blender signs its PNG with dates and times: same scene, same bytes without them.
-    Image.open(foto).convert("RGB").save(part, "PNG")
+    foto.save(part, "PNG")
     os.replace(part, salida)
 
 
@@ -216,7 +218,7 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
             raise
         if proc.returncode or not (tmp / "foto.png").is_file():
             raise _fallo(proc, log.splitlines())
-        _guardar(tmp / "foto.png", salida)
+        _guardar(Image.open(tmp / "foto.png").convert("RGB"), salida)
         return json.loads((tmp / "dentro.json").read_text()) | {"tamano": size, "muestras": samples}
 
 
@@ -273,12 +275,11 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
                 reloj.cancel()
             proc.wait()
             raise MotorError("TARDO_DEMASIADO", f"Un cuadro pasó de {limite} s. Usa calidad rapida o menos cosas") if tarde else _fallo(proc, log)
-        try:
-            espera("ISYVG LISTO")
+        def fotos():
+            ultimo = 0
             for n, plano in enumerate(planos):
-                png = carpeta / f"cuadro_{n:03d}.png"
-                if n and _igual(planos[n - 1], plano, pelajes, n):
-                    shutil.copyfile(listos[-1], png)
+                if n and _igual(planos, pelajes, ultimo, n):
+                    yield None
                 else:
                     va = {}
                     for i, (c, o) in enumerate(zip(plano.cosas, fin.cosas)):
@@ -293,7 +294,17 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
                         proc.stdin.write("cuadro\n")
                         proc.stdin.flush()
                     espera("ISYVG CUADRO")
-                    _guardar(tmp / "foto.png", png)
+                    ultimo = n
+                    yield Image.open(tmp / "foto.png").convert("RGB")
+
+        try:
+            espera("ISYVG LISTO")
+            for n, foto in enumerate(_estabilizar(fotos())):
+                png = carpeta / f"cuadro_{n:03d}.png"
+                if foto is None:
+                    shutil.copyfile(listos[-1], png)
+                else:
+                    _guardar(foto, png)
                 listos.append(png)
         finally:
             with suppress(BrokenPipeError):
@@ -307,7 +318,56 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
             "motor": "blender", "tamano": size, "muestras": samples, "mechones": {k: len(a.largo) for k, (a, _) in pelajes.items()}}
 
 
-def _igual(antes, plano, pelajes, n):
-    """Nothing moved enough to see, 0.05 mm, since the frame before."""
-    return (all(abs(a.pose[1] - b.pose[1]).max() < 5e-5 and abs(a.pose[0] - b.pose[0]).max() * b.alto < 5e-5 for a, b in zip(antes.cosas, plano.cosas))
-            and all(abs(f[n] - f[n - 1]).max() < 5e-5 for _, f in pelajes.values()))
+def _igual(planos, pelajes, ultimo, n):
+    """Compare to the last render so small steps can add up to visible motion."""
+    return (all(abs(a.pose[1] - b.pose[1]).max() < 5e-5 and abs(a.pose[0] - b.pose[0]).max() * b.alto < 5e-5
+                for a, b in zip(planos[ultimo].cosas, planos[n].cosas))
+            and all(abs(f[n] - f[ultimo]).max() < 5e-5 for _, f in pelajes.values()))
+
+
+def _continuidad(a, b):
+    """Confidence that two successive samples still show the same surface."""
+    delta = np.abs(np.subtract(a, b, dtype=np.int16)).max(axis=2).astype(np.uint8)
+    # A thin moving edge can change just one pixel. A softer one changes a whole
+    # patch. Only the motion test looks at neighbours, never the output colour.
+    zona = np.asarray(Image.fromarray(delta).filter(ImageFilter.BoxBlur(2)))
+    cambio = np.maximum(delta * np.float32(0.5), zona)
+    return np.clip(2 - cambio / 10, 0, 1)
+
+
+def _estabilizar(fotos):
+    """Reduce Cycles shimmer at a fixed camera, with four frames on each side.
+
+    Each step towards a neighbour must agree, so a passing object cuts off the
+    history on both sides. None repeats the last finished PNG and breaks the
+    window. Only a fixed number of frames is kept, even for long takes.
+    """
+    radio = 4
+    ventana = deque([None] * radio, maxlen=2 * radio + 1)
+    for foto in chain(fotos, repeat(None, radio)):
+        if foto is None:
+            ventana.append(None)
+        else:
+            rgb = np.asarray(foto)
+            enlace = None if ventana[-1] is None else _continuidad(ventana[-1][0], rgb)
+            ventana.append((rgb, enlace))
+        if len(ventana) < ventana.maxlen:
+            continue
+        if ventana[radio] is None:
+            yield None
+            continue
+        centro = ventana[radio][0]
+        suma = centro.astype(np.float32) * (radio + 1)
+        total = np.full(centro.shape[:2], radio + 1, dtype=np.float32)
+        for paso in (-1, 1):
+            confianza = 1
+            for d in range(1, radio + 1):
+                i = radio + paso * d
+                if ventana[i] is None:
+                    break
+                # The later of each pair carries the link back to its predecessor.
+                confianza = confianza * ventana[max(i, i - paso)][1]
+                peso = confianza * (radio + 1 - d)
+                suma += ventana[i][0] * peso[..., None]
+                total += peso
+        yield Image.fromarray(np.rint(suma / total[..., None]).astype(np.uint8))

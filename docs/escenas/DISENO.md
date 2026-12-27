@@ -106,7 +106,9 @@ En un video, `pelo_vivo.py` mueve las mismas varillas en el tiempo, 240 pasos po
 
 Los mechones no chocan entre sí, solo con la piel, la mesa y las demás cosas. Por eso se reparten entre procesadores y sale lo mismo. El pelo sigue al cuerpo y no lo jala.
 
-Las hebras se escogen una vez y cada cuadro mueve las mismas, para que no parpadeen. Un solo Blender se queda abierto y recibe lo que cambió.
+Las hebras se escogen una vez y cada cuadro mueve las mismas. Un solo Blender se queda abierto y recibe lo que cambió desde el último cuadro que pintó. Así se acumulan incluso los desplazamientos pequeños.
+
+Con la cámara fija, el muestreo de Cycles puede hacer que el pelo centellee aunque apenas se mueva. Antes de guardar los PNG, ISyVG compara cada píxel con los de hasta cuatro cuadros anteriores y cuatro posteriores en la misma posición. Si cambia mucho el color del píxel o de su entorno, corta la mezcla en ese punto para conservar el contorno en movimiento. Los cuadros repetidos se copian tal cual. El GIF usa un tramado Bayer fijo para que los cambios de color de un objeto no se propaguen al fondo. La posición de los cuerpos y las hebras se calcula antes de estos pasos.
 
 Falta: que el gato se mueva, viento, y que el pelo se aplaste en las fotos.
 
