@@ -13,13 +13,15 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
+from contextlib import suppress
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from . import animal, pelo
-from .escena import malla
+from . import animal, pelo, pelo_vivo
+from .escena import malla, suelta
 from .formas import Parte
 from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
 
@@ -74,8 +76,12 @@ def _lamina(programa: str, path: Path):
     mat.save(path)
 
 
-def _hijo():
+def amable():
     os.nice(10)  # the person is using this computer
+
+
+def _hijo():
+    amable()
     if sys.platform == "linux":
         import ctypes
         ctypes.CDLL(None).prctl(1, signal.SIGKILL)  # if we die, Blender goes too
@@ -94,23 +100,32 @@ def pixel_en(plano, cosa, size):
     return float(d * 36 / plano.lente / size[0])
 
 
+def semilla(cosa):
+    return int.from_bytes(cosa.id.encode()[:6], "little") % 2 ** 32
+
+
 def vestir(cosa, partes, pixel):
     """Skin and strands of a furry thing: together they fill the size it asked for."""
     suelo = cosa.at[2]
     pieles, hondo = pelo.bajo_el_pelo([(p.verts, p.caras) for p in partes], cosa.pelo, suelo)
-    semilla = int.from_bytes(cosa.id.encode()[:6], "little") % 2 ** 32
-    abrigo = pelo.pelaje(pieles, cosa.pelo, hondo, semilla=semilla, suelo=suelo)
+    abrigo = pelo.pelaje(pieles, cosa.pelo, hondo, semilla=semilla(cosa), suelo=suelo)
     for p, (v, _) in zip(partes, pieles):
+        p.verts = _a_la_piel(abrigo, v)
+    return partes, pelo.dibujar(abrigo, pixel, semilla=semilla(cosa) + 1, suelo=suelo)
+
+
+def _a_la_piel(abrigo, v):
+    # In a few goes: a corner has further to go than it is deep.
+    for _ in range(8):
         d, n = abrigo.campo.mira(v)
-        p.verts = v - (d[:, None] + 0.0003) * n
-    return partes, pelo.dibujar(abrigo, pixel, semilla=semilla + 1, suelo=suelo)
+        v = v - (d[:, None] + 0.0003) * n
+    return v
 
 
 def animar(cosa, pixel):
     """An animal in its place: skins, strands (coat and whiskers) and eyes."""
     base = animal.lineal(cosa.color or COLORES[MATERIALES["pelaje"]["color"]])
-    semilla = int.from_bytes(cosa.id.encode()[:6], "little") % 2 ** 32
-    pieles, abrigo, bigotes, ojos = animal.vestir(cosa.pieza, cosa.alto, cosa.pelo, (base, base * (0.27, 0.19, 0.14), 0.35 * base + 0.65 * animal.lineal("#efe4d0")), pixel, semilla)
+    pieles, abrigo, bigotes, ojos = animal.vestir(cosa.pieza, cosa.alto, cosa.pelo, (base, base * (0.27, 0.19, 0.14), 0.35 * base + 0.65 * animal.lineal("#efe4d0")), pixel, semilla(cosa))
     c, s = np.cos(cosa.giro), np.sin(cosa.giro)
     gira, at = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]), np.array(cosa.at)
     for h in (abrigo, bigotes):
@@ -123,52 +138,74 @@ def animar(cosa, pixel):
     return [Parte(v @ gira.T + at, f, "piel", color=k) for v, f, k in pieles], [abrigo, bigotes], {"ojos": marcos}
 
 
+def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, **mas):
+    """Leave in `tmp` what cycles_dentro.py reads. vestidas: {id: (parts, strands)} of coats already solved."""
+    mallas, cosas = {}, []
+    for i, c in enumerate(plano.cosas):
+        parts = []
+        partes, vivo = malla(c, True), {}
+        if c.pieza in animal.ANIMALES:
+            partes, h, vivo = animar(c, pixel_en(plano, c, size))
+            for n, x in enumerate(h):
+                mallas |= {f"c{i}h{n}{k}": v for k, v in (("p", x.puntos), ("r", x.radio), ("t", x.tono), ("c", x.tinte))}
+            vivo["hebras"] = [f"c{i}h{n}" for n in range(len(h))]
+        elif c.pelo:
+            partes, h = vestidas[c.id] if vestidas else vestir(c, partes, pixel_en(plano, c, size))
+            mallas |= {f"c{i}h{k}": v for k, v in (("p", h.puntos), ("r", h.radio), ("t", h.tono))}
+        for j, p in enumerate(partes):
+            key = f"c{i}p{j}"
+            mallas[key + "v"], mallas[key + "f"] = p.verts, p.caras
+            if p.uv is not None:
+                mallas[key + "u"] = p.uv
+            if p.color is not None:
+                mallas[key + "c"] = p.color
+            parts.append({"clave": key, "papel": p.papel})
+        m = MATERIALES.get(c.material)
+        d = {"id": c.id, "at": c.at, "partes": parts, "material": m and {
+            "receta": m["receta"], "rugoso": m["rugoso"],
+            "tono": m.get("tono") or (c.color or COLORES[m["color"]] if m["color"] else None)}}
+        d |= vivo
+        if c.pelo and not vivo:
+            d["pelo"] = f"c{i}h"
+        if c.dibujo:
+            d["imagen"] = f"lamina{i}.png"
+            _lamina(c.dibujo, tmp / d["imagen"])
+        cosas.append(d)
+    np.savez(tmp / "mallas.npz", **mallas)
+    (tmp / "plano.json").write_text(json.dumps({
+        "lugar": plano.lugar, "luz": plano.luz, "lado": plano.lado, "expo": LUCES[plano.luz]["expo"] * EXPO_LUGAR.get(plano.lugar, 1),
+        "ojo": plano.ojo, "mira": plano.mira, "lente": plano.lente, "enfoque": plano.enfoque, "apertura": plano.apertura,
+        "tamano": size, "muestras": samples, "hilos": hilos or max(1, (os.cpu_count() or 2) // 2),
+        "flama": {"noche": 26.0}.get(plano.luz, 60.0), "cosas": cosas} | mas), encoding="utf-8")
+
+
+def _abrir_blender(tmp, **k):
+    cmd = [_blender(), "-b", "--factory-startup", "--python-exit-code", "3", "--python", str(DENTRO), "--", str(tmp)]
+    return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                            start_new_session=True, preexec_fn=_hijo, **k)
+
+
+def _fallo(proc, log):
+    tail = [x for x in log if x.strip()][-12:]
+    return MotorError("BLENDER_FALLO", f"salida {proc.returncode}: " + " | ".join(tail)[-1500:])
+
+
+def _guardar(foto, salida: Path):
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    part = salida.with_name(salida.name + ".part")
+    # Blender signs its PNG with dates and times: same scene, same bytes without them.
+    Image.open(foto).convert("RGB").save(part, "PNG")
+    os.replace(part, salida)
+
+
 def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
     """Render to `salida`. Returns what the engine reported."""
     size, samples = CALIDAD[calidad]
-    exe = _blender()
+    _blender()
     with tempfile.TemporaryDirectory(prefix="isyvg-foto-") as tmp:
         tmp = Path(tmp)
-        mallas, cosas = {}, []
-        for i, c in enumerate(plano.cosas):
-            parts = []
-            partes, vivo = malla(c, True), {}
-            if c.pieza in animal.ANIMALES:
-                partes, h, vivo = animar(c, pixel_en(plano, c, size))
-                for n, x in enumerate(h):
-                    mallas |= {f"c{i}h{n}{k}": v for k, v in (("p", x.puntos), ("r", x.radio), ("t", x.tono), ("c", x.tinte))}
-                vivo["hebras"] = [f"c{i}h{n}" for n in range(len(h))]
-            elif c.pelo:
-                partes, h = vestir(c, partes, pixel_en(plano, c, size))
-                mallas |= {f"c{i}h{k}": v for k, v in (("p", h.puntos), ("r", h.radio), ("t", h.tono))}
-            for j, p in enumerate(partes):
-                key = f"c{i}p{j}"
-                mallas[key + "v"], mallas[key + "f"] = p.verts, p.caras
-                if p.uv is not None:
-                    mallas[key + "u"] = p.uv
-                if p.color is not None:
-                    mallas[key + "c"] = p.color
-                parts.append({"clave": key, "papel": p.papel})
-            m = MATERIALES.get(c.material)
-            d = {"id": c.id, "at": c.at, "partes": parts, "material": m and {
-                "receta": m["receta"], "rugoso": m["rugoso"],
-                "tono": m.get("tono") or (c.color or COLORES[m["color"]] if m["color"] else None)}}
-            d |= vivo
-            if c.pelo and not vivo:
-                d["pelo"] = f"c{i}h"
-            if c.dibujo:
-                d["imagen"] = f"lamina{i}.png"
-                _lamina(c.dibujo, tmp / d["imagen"])
-            cosas.append(d)
-        np.savez(tmp / "mallas.npz", **mallas)
-        (tmp / "plano.json").write_text(json.dumps({
-            "lugar": plano.lugar, "luz": plano.luz, "lado": plano.lado, "expo": LUCES[plano.luz]["expo"] * EXPO_LUGAR.get(plano.lugar, 1),
-            "ojo": plano.ojo, "mira": plano.mira, "lente": plano.lente, "enfoque": plano.enfoque, "apertura": plano.apertura,
-            "tamano": size, "muestras": samples, "hilos": hilos or max(1, (os.cpu_count() or 2) // 2),
-            "flama": {"noche": 26.0}.get(plano.luz, 60.0), "cosas": cosas}), encoding="utf-8")
-        cmd = [exe, "-b", "--factory-startup", "--python-exit-code", "3", "--python", str(DENTRO), "--", str(tmp)]
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
-                                start_new_session=True, preexec_fn=_hijo)
+        _montar(plano, tmp, size, samples, hilos)
+        proc = _abrir_blender(tmp)
         try:
             log, _ = proc.communicate(timeout=limite)
         except BaseException as e:
@@ -177,13 +214,100 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
             if isinstance(e, subprocess.TimeoutExpired):
                 raise MotorError("TARDO_DEMASIADO", f"Blender pasó de {limite} s. Usa calidad rapida o menos cosas") from None
             raise
-        foto = tmp / "foto.png"
-        if proc.returncode or not foto.is_file():
-            tail = [x for x in log.splitlines() if x.strip()][-12:]
-            raise MotorError("BLENDER_FALLO", f"salida {proc.returncode}: " + " | ".join(tail)[-1500:])
-        salida.parent.mkdir(parents=True, exist_ok=True)
-        part = salida.with_name(salida.name + ".part")
-        # Blender signs its PNG with dates and times: same scene, same bytes without them.
-        Image.open(foto).convert("RGB").save(part, "PNG")
-        os.replace(part, salida)
+        if proc.returncode or not (tmp / "foto.png").is_file():
+            raise _fallo(proc, log.splitlines())
+        _guardar(tmp / "foto.png", salida)
         return json.loads((tmp / "dentro.json").read_text()) | {"tamano": size, "muestras": samples}
+
+
+def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=600):
+    """One PNG per frame, with one Blender that stays open: only what moved is sent again.
+
+    planos: the scene at each frame, all with the same camera. pelajes: what
+    video.mecer returns. `limite`: seconds for one frame.
+    """
+    size, samples = CALIDAD[calidad]
+    fin = planos[-1]
+    peinados = {c.id: pelo.peinar(pelajes[c.id][0], pixel_en(fin, c, size), semilla=semilla(c) + 1) for c in fin.cosas if c.pelo}
+
+    radio = {k: a.radio for k, (a, _) in pelajes.items()}
+    campos = {c.id: pelajes[c.id][0].campo if c.pelo else pelo.Campo([(p.verts, p.caras) for p in suelta(c)[:1]], 0.012) for c in fin.cosas}
+
+    def cabello(n, c, cosas):
+        # Each frame the same strands, out of the table and of what presses on them.
+        suya = pelo_vivo.Pose(*c.pose)
+        toca = [e for o in cosas if o is not c and (e := pelo_vivo.Estorbo(campos[o.id], pelo_vivo.Pose(*o.pose))).cerca(suya, radio[c.id])]
+        if c.pose[1][2] > 0:
+            toca.append(pelo_vivo.mesa(0.0))
+        return peinados[c.id].hebras(pelajes[c.id][1][n], *c.pose, toca)
+
+    vestidas = {}
+    for c in fin.cosas:
+        if c.pelo:
+            partes = suelta(c, True)
+            for p in partes:
+                p.verts = _a_la_piel(pelajes[c.id][0], p.verts) @ c.pose[0].T + c.pose[1]
+            vestidas[c.id] = partes, cabello(-1, c, fin.cosas)
+    listos = []
+    with tempfile.TemporaryDirectory(prefix="isyvg-video-") as tmp:
+        tmp = Path(tmp)
+        # Everything is built, and the light measured, as the video ends: where it stays the longest.
+        _montar(fin, tmp, size, samples, hilos, vestidas, cuadros=True)
+        proc = _abrir_blender(tmp, stdin=subprocess.PIPE)
+        log, tarde = [], False
+
+        def matar():
+            nonlocal tarde
+            tarde = True
+            os.killpg(proc.pid, signal.SIGKILL)
+
+        def espera(que):
+            reloj = threading.Timer(limite, matar)
+            reloj.start()
+            try:
+                for x in proc.stdout:
+                    if x.strip() == que:
+                        return
+                    log.append(x)
+            finally:
+                reloj.cancel()
+            proc.wait()
+            raise MotorError("TARDO_DEMASIADO", f"Un cuadro pasó de {limite} s. Usa calidad rapida o menos cosas") if tarde else _fallo(proc, log)
+        try:
+            espera("ISYVG LISTO")
+            for n, plano in enumerate(planos):
+                png = carpeta / f"cuadro_{n:03d}.png"
+                if n and _igual(planos[n - 1], plano, pelajes, n):
+                    shutil.copyfile(listos[-1], png)
+                else:
+                    va = {}
+                    for i, (c, o) in enumerate(zip(plano.cosas, fin.cosas)):
+                        m = np.eye(4)
+                        m[:3, :3] = c.pose[0] @ o.pose[0].T
+                        m[:3, 3] = c.pose[1] - m[:3, :3] @ o.pose[1]
+                        va[f"c{i}"] = m
+                        if c.pelo:
+                            va[f"c{i}h"] = cabello(n, c, plano.cosas).puntos
+                    np.savez(tmp / "cuadro.npz", **va)
+                    with suppress(BrokenPipeError):      # if it is gone, espera() says why
+                        proc.stdin.write("cuadro\n")
+                        proc.stdin.flush()
+                    espera("ISYVG CUADRO")
+                    _guardar(tmp / "foto.png", png)
+                listos.append(png)
+        finally:
+            with suppress(BrokenPipeError):
+                proc.stdin.close()
+            try:
+                proc.wait(20)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+        return listos, json.loads((tmp / "dentro.json").read_text()) | {
+            "motor": "blender", "tamano": size, "muestras": samples, "mechones": {k: len(a.largo) for k, (a, _) in pelajes.items()}}
+
+
+def _igual(antes, plano, pelajes, n):
+    """Nothing moved enough to see, 0.05 mm, since the frame before."""
+    return (all(abs(a.pose[1] - b.pose[1]).max() < 5e-5 and abs(a.pose[0] - b.pose[0]).max() * b.alto < 5e-5 for a, b in zip(antes.cosas, plano.cosas))
+            and all(abs(f[n] - f[n - 1]).max() < 5e-5 for _, f in pelajes.values()))

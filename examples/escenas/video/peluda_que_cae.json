@@ -1,0 +1,12 @@
+{
+ "escena": "peluda que cae",
+ "lugar": "mesa_madera",
+ "luz": {"tipo": "ventana", "lado": "izquierda"},
+ "camara": "producto",
+ "video": {"segundos": 2, "fps": 24},
+ "cosas": [
+  {"id": "cojin", "pieza": "caja", "material": "pelaje", "color": "crema", "alto_cm": 14, "pelo": {"tipo": "largo"}, "giro": 20},
+  {"id": "pelota", "pieza": "esfera", "material": "pelaje", "color": "turquesa", "alto_cm": 11, "pelo": {"tipo": "largo"}, "junto_a": "cojin", "lado": "izquierda", "separacion_cm": 7, "movimiento": "cae", "desde_cm": 17, "empuje": "medio"},
+  {"pieza": "naranja", "sobre": "cojin", "movimiento": "cae", "desde_cm": 13}
+ ]
+}

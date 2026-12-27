@@ -135,8 +135,9 @@ def test_hair_goes_to_blender_and_never_to_bob(tmp_path, monkeypatch):
     assert seen == ["rapida"]
     with pytest.raises(cycles.MotorError, match="BOB_SIN_PELO"):
         foto({"cosas": [BOLA]}, tmp_path / "b.png", "rapida", motor="bob")
-    with pytest.raises(Rechazo, match="todavía no va «pelaje»"):
-        video.planificar({"cosas": [BOLA | {"movimiento": "cae"}]})
+    monkeypatch.setattr(cycles, "filmar", lambda planos, pelajes, *a: seen.append(len(planos)))
+    video.pintar([1, 2], tmp_path, pelajes={"esfera": ()})
+    assert seen == ["rapida", 2]
 
 
 @pytest.mark.skipif(not os.environ.get("ISYVG_FOTO"), reason="pinta de verdad: ISYVG_FOTO=1 (tarda)")

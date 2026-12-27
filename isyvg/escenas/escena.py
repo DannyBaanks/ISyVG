@@ -191,7 +191,8 @@ def _pelo(c, material, alto, pieza, no, palabra, aqui):
     return pelo.Formato(largo=cm / 100, peso=float(peso))
 
 
-def resolver(raw) -> Plano:
+def resolver(raw, caen=()) -> Plano:
+    """The plan of a scene, or a Rechazo with all that is wrong. caen: the numbers of what falls in a video."""
     mal: list[Problema] = []
 
     def no(codigo, donde, dice, *huella):
@@ -320,7 +321,7 @@ def resolver(raw) -> Plano:
         if "dentro" in c:
             _guardar(cosa, c, n, lista, cual[c["dentro"]], no, aqui)
         else:
-            _acomodar(cosa, c, cosas, cual, sobre, no, aqui)
+            _acomodar(cosa, c, cosas, cual, sobre, no, aqui, n in caen)
         if len(mal) == antes:
             cosas.append(cosa)
         cual[cid] = cosa
@@ -334,7 +335,7 @@ def resolver(raw) -> Plano:
     return plano
 
 
-def _acomodar(cosa, c, cosas, cual, sobre, no, aqui):
+def _acomodar(cosa, c, cosas, cual, sobre, no, aqui, cae=False):
     def poner(x, y, z=0.0):
         cosa.casco = cosa.casco + np.array([x, y])
         cosa.at = (x, y, z)
@@ -350,8 +351,8 @@ def _acomodar(cosa, c, cosas, cual, sobre, no, aqui):
         if not PIEZAS[base.pieza].get("apoyo"):
             no("NO_APOYA", f"{aqui}.sobre", f"Nada se sostiene sobre «{base.pieza}». " + ("Adentro sí: usa «dentro»" if base.pieza == "cuenco" else "Sirven: " + ", ".join(p for p, s in PIEZAS.items() if s.get("apoyo"))), base.pieza)
             return
-        if base.pelo:
-            no("NO_APOYA", f"{aqui}.sobre", f"«{base.id}» está cubierta de pelo y lo de encima se hundiría. Ponla junto_a", "pelaje")
+        if base.pelo and not cae:     # what falls sinks by itself, as far as its weight says
+            no("NO_APOYA", f"{aqui}.sobre", f"«{base.id}» está cubierta de pelo y lo de encima se hundiría. Ponla junto_a, o en un video déjala caer: \"movimiento\": \"cae\"", "pelaje")
             return
         arriba = base.alto
         if base.pieza == "plato":
