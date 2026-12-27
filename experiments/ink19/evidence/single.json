@@ -1,0 +1,42 @@
+{
+ "summary": {
+  "run": "single",
+  "n": 1,
+  "workers": 1,
+  "peak_KiB": 121260,
+  "ops": {
+   "median": 13523,
+   "maximum": 13523
+  },
+  "svg_bytes": {
+   "median": 487553,
+   "maximum": 487553
+  },
+  "ms": {
+   "median": 220.245,
+   "maximum": 220.245
+  }
+ },
+ "rows": [
+  {
+   "frame": 253,
+   "hashes": [
+    "8e1e11a7f1fee50d74bf714b942a50d0d26edaaf52332e83d34ce72ed855c43d",
+    "185e48e785155b895045f10daf055b855cf615a005f4d90e8f7ac0439ad5020e",
+    "f7fae672ee6c0dc500f8684259e6c3a358192b5504db32bdd847a48898a50480"
+   ],
+   "ops": 13523,
+   "families": {
+    "canvas": 1,
+    "set": 2076,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7519,
+    "upper": 1087,
+    "effects": 1201
+   },
+   "svg_bytes": 487553,
+   "ms": 220.245
+  }
+ ]
+}

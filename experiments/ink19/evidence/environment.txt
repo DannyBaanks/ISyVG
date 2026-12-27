@@ -1,0 +1,20 @@
+Sun Dec 20 05:40:04 UTC 2026
+/home/danny/Development/ISyCo_Git/ISyVG/experiments/ink19
+2fee798bade82cea2e1221ae896b5414d18f3f43
+Linux x86_64
+Python 3.12.3
+2.5.3 5.0.0 1.18.1
+ffmpeg version 6.1.1-3ubuntu5+esm15 Copyright (c) 2000-2023 the FFmpeg developers
+libcairo2:amd64	1.18.0-3build1
+libcairo2:i386	1.18.0-3build1
+librsvg2-2:amd64	2.58.0+dfsg-1ubuntu0.1
+librsvg2-2:i386	2.58.0+dfsg-1ubuntu0.1
+0f43ef6302a8b9331b97bc6ee229fa7c93e8fcbc743b7e31eb7a0e25a0a15fb6  bench.py
+5f4b65ecf59076b02d809c8e5775823383f2a059f800e930f4b672a5cd154233  checks.py
+62e6b1ef417a7dab09feb3b6bbf04ad3961dedfa07a31b244daf7ffa4f400cee  control.py
+f1cc64ab91aaf12d282545d9de1f2bb7ce78021c0fafcba02927ea9c0d9fd3ec  look.py
+ca7f3c0f9eac3bd4e7a80c2fb00c5a68b761d8b3ff74bb6665d7a6341590ee61  nib.py
+50f235f8f66c8ff3a24c695f7cd23875ade35d1e4d9bc9d2d1d95b83581e43b6  plate.py
+e846aaefbd6f02cb3e98b4fb67b22a7067660f853fe0162d8ea043cf75944b68  test_ink.py
+19ab6ae3d17c54eeb48c5797a59fd16a70ec7db79cb6a595aac0ce430c909ead  run.sh
+951d29698cb017e326a2e238e7e65b8a221b87d809d9630d30715c9b0d39fa65  ../aisle19/evidence/frames.json

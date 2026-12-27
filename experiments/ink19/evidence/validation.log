@@ -1,0 +1,15 @@
+fur-digit0 minimum root contrast 255
+fur-digit1 minimum root contrast 254
+fur-digit2 minimum root contrast 253
+fur-digit3 minimum root contrast 201
+keratin-0 minimum root contrast 13
+keratin-1 minimum root contrast 245
+keratin-2 minimum root contrast 240
+keratin-3 minimum root contrast 216
+wear-lower-0 minimum root contrast 255
+wear-lower-1 minimum root contrast 255
+wear-upper-0 minimum root contrast 255
+wear-upper-1 minimum root contrast 255
+maximum root error 0.006650499960718716
+shifted emitted root rejected: fur-digit1 geometry mismatch
+editable f253 matches release

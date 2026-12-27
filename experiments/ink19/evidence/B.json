@@ -1,0 +1,502 @@
+{
+ "summary": {
+  "run": "B",
+  "n": 24,
+  "workers": 1,
+  "peak_KiB": 138048,
+  "ops": {
+   "median": 13096.5,
+   "maximum": 13647
+  },
+  "svg_bytes": {
+   "median": 473862.0,
+   "maximum": 491755
+  },
+  "ms": {
+   "median": 186.2225,
+   "maximum": 197.842
+  }
+ },
+ "rows": [
+  {
+   "frame": 240,
+   "hashes": [
+    "ff22de76a1a5d63dfb361b07cf698f60c8b4e63ada3d7ab069affad8f7997e68",
+    "9d0b9c781273dfd7a073bb69260185d6809cbb64e64431e5216754b09ce27d15",
+    "600e8425a7f461a63915f81c449480e148bd42996e9e834f6f0c8f1a32ba19d1"
+   ],
+   "ops": 9906,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 351,
+    "lower": 1078,
+    "paw": 4762,
+    "upper": 1087,
+    "effects": 565
+   },
+   "svg_bytes": 348520,
+   "ms": 179.252
+  },
+  {
+   "frame": 241,
+   "hashes": [
+    "e22b7c650b0b4b681a38d011a3087b4a8efe47bab9339766d548ef392fea300e",
+    "a5f9f990e6dde18aea74c9ab007d475e8749857203fc266410466e97df626058",
+    "789ea9d1e98f4c0c505b3982ed929ad902f64fb2ea55e2f0b019755cf03c6ecd"
+   ],
+   "ops": 10038,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 358,
+    "lower": 1078,
+    "paw": 4901,
+    "upper": 1087,
+    "effects": 551
+   },
+   "svg_bytes": 353959,
+   "ms": 146.173
+  },
+  {
+   "frame": 242,
+   "hashes": [
+    "a060808c679b10656f0bc71fcaa27f5e82bedc31e7feda63b21bc1cd35d75f3d",
+    "893d4b9f4c7fe2212eff107b1fb496f5875168b9532d8f6ea86e621f953420da",
+    "199f665a76c1c933d6092b453cd3e7249c94ba30b94c320936b1bbe45b1ccb2f"
+   ],
+   "ops": 10368,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 394,
+    "lower": 1078,
+    "paw": 5181,
+    "upper": 1087,
+    "effects": 565
+   },
+   "svg_bytes": 366745,
+   "ms": 149.281
+  },
+  {
+   "frame": 243,
+   "hashes": [
+    "93e3a7024897da0064087e4eed6516def76df130c7fb42b6f79d391678a7b4d4",
+    "1a81d78198398c9fa2f4a71ffa6b52264e1044984e4d34e47784cdccf8644333",
+    "0882e1d4e9c07f42a5ec56306d154415782ae39b0b69b5c4099a35ec1f58d65d"
+   ],
+   "ops": 10954,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 479,
+    "lower": 1078,
+    "paw": 5654,
+    "upper": 1087,
+    "effects": 593
+   },
+   "svg_bytes": 389458,
+   "ms": 172.598
+  },
+  {
+   "frame": 244,
+   "hashes": [
+    "c1f0ee0b76f755f3605b4c4bb7d5b5cd52f930322cd0f98082a484c0ae3ace45",
+    "5e8d11d3240972e7189c51b3accace764e6886af4439a4665c98d3a42d473447",
+    "3c666cf8886f6c89fcfac2768ba3dddf208c02d42627a907485ec4c02e728b92"
+   ],
+   "ops": 11592,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 6246,
+    "upper": 1087,
+    "effects": 557
+   },
+   "svg_bytes": 415682,
+   "ms": 171.095
+  },
+  {
+   "frame": 245,
+   "hashes": [
+    "df8e0734b01df863570fbb4e863fb722ee3d3a066b3251ca00e5cef390217371",
+    "8fc1d13c65dd3c2c058379b0e7ed705ea57fb099398caa83e04160e6beb489ac",
+    "59138936049e9d8fe1311bc92245e910aa3356d508060ff70a66f1ae0a80cb3f"
+   ],
+   "ops": 12097,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 6716,
+    "upper": 1087,
+    "effects": 592
+   },
+   "svg_bytes": 435669,
+   "ms": 185.255
+  },
+  {
+   "frame": 246,
+   "hashes": [
+    "3e2682b76b87c0ba3c60a5c47a9acaabdb0a349599186c043dfc21ace4e88663",
+    "0cb61c6e204848aec317fc4f460d78af43a83d22445f7dc791d5ec2f0f8dcc33",
+    "d2ff924192bb4443115b67ea1bf2259a52dcba4f65d13c92f5e58fef33a88454"
+   ],
+   "ops": 12542,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7188,
+    "upper": 1087,
+    "effects": 565
+   },
+   "svg_bytes": 454100,
+   "ms": 197.842
+  },
+  {
+   "frame": 247,
+   "hashes": [
+    "6b1b68f095bac1bf579ff2ad1d0c965eccfc2815d4c41eca32945853fc267662",
+    "4d6727c14f8f6fde75a9689788828c44efb8e488222e95dd49f89f2ef5344043",
+    "a3594f56ed4961f9e1d1c2044db31c09fd05ceedcbe6323da50528289934bc37"
+   ],
+   "ops": 12782,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7456,
+    "upper": 1087,
+    "effects": 537
+   },
+   "svg_bytes": 463604,
+   "ms": 191.217
+  },
+  {
+   "frame": 248,
+   "hashes": [
+    "3cdac857a28704b4d5daefdb7abb189b14b78e301c59e225af97118249a4be31",
+    "8a15ec0f49a9e8c513123b7c940d3c9c17665d0bbbd812dba9651c64adf227a6",
+    "066d3fa81d2de3b650b43cac97b526ec6585c29e5cae94858d7122a343dec6ad"
+   ],
+   "ops": 13147,
+   "families": {
+    "canvas": 1,
+    "set": 2039,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7519,
+    "upper": 1087,
+    "effects": 862
+   },
+   "svg_bytes": 476796,
+   "ms": 191.194
+  },
+  {
+   "frame": 249,
+   "hashes": [
+    "751e02277a92ea4b892e065fdbfbe298a69eda16ab2eb53af94098bd2d328c52",
+    "f5f8e94350391ebad962dd459b131bbbd37cd2ba336606ec251232bbf053ee33",
+    "a74c00b98d72d4fb716914f989c6bc26278976db6577c9690aea72c3dfbf56fd"
+   ],
+   "ops": 12991,
+   "families": {
+    "canvas": 1,
+    "set": 2121,
+    "skull": 561,
+    "lower": 1087,
+    "paw": 7314,
+    "upper": 1087,
+    "effects": 820
+   },
+   "svg_bytes": 470154,
+   "ms": 180.059
+  },
+  {
+   "frame": 250,
+   "hashes": [
+    "5e4628a186e3eacb1da5f58f8f1953fb3928fc95c129ad5ac762e5f2d74907cc",
+    "6fcecf1c7d7de2bcf896322b99b9e01dbacf0ba27b5c06c4d58db8d8cea1f2fe",
+    "d8f96688d1c1bc580f5e25a6fb1334afdc30578c5a53d39e2c48be0a02bf2053"
+   ],
+   "ops": 13597,
+   "families": {
+    "canvas": 1,
+    "set": 2054,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7524,
+    "upper": 1087,
+    "effects": 1292
+   },
+   "svg_bytes": 490079,
+   "ms": 190.891
+  },
+  {
+   "frame": 251,
+   "hashes": [
+    "ab693ddeeb332ca0b4154c69cbfef41f6ba12726c7355f97120278d2f81e12f1",
+    "52a7e16a963953bbea7bed56a17979aff4be5c804dcf7a3d81752a8404f1630a",
+    "1d2439278b5788245533c087e004abdb9798a88103a814b9eee27c0d2b2cf724"
+   ],
+   "ops": 13647,
+   "families": {
+    "canvas": 1,
+    "set": 2083,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7531,
+    "upper": 1087,
+    "effects": 1306
+   },
+   "svg_bytes": 491755,
+   "ms": 197.037
+  },
+  {
+   "frame": 252,
+   "hashes": [
+    "fd05b8faf1700390bc53601826af886d9748d2b91d1707c7fc817e380f64723e",
+    "ead5d877c5d4541aa91f476891abe98a9fc8b342092f1e13fd652aa0075631e5",
+    "c16082dd26269ad92db1d2f09fa238c5c66e475b682e2b65d0e40d66e013490d"
+   ],
+   "ops": 13419,
+   "families": {
+    "canvas": 1,
+    "set": 2070,
+    "skull": 561,
+    "lower": 1087,
+    "paw": 7391,
+    "upper": 1087,
+    "effects": 1222
+   },
+   "svg_bytes": 483071,
+   "ms": 196.881
+  },
+  {
+   "frame": 253,
+   "hashes": [
+    "8e1e11a7f1fee50d74bf714b942a50d0d26edaaf52332e83d34ce72ed855c43d",
+    "185e48e785155b895045f10daf055b855cf615a005f4d90e8f7ac0439ad5020e",
+    "f7fae672ee6c0dc500f8684259e6c3a358192b5504db32bdd847a48898a50480"
+   ],
+   "ops": 13523,
+   "families": {
+    "canvas": 1,
+    "set": 2076,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7519,
+    "upper": 1087,
+    "effects": 1201
+   },
+   "svg_bytes": 487553,
+   "ms": 192.966
+  },
+  {
+   "frame": 254,
+   "hashes": [
+    "a0cc3074c7160ba77f0eed04c8ea65bf5e9ba738848688fa70b9ff2462a0d2c6",
+    "e65b4f34df0441be2db1485de288e226346b9e7ff94cb950a171ffedfd83d269",
+    "c314f75c29bb1ecf0735e7ab686040cd8ac81a7460751fd16eca46e0e19105d7"
+   ],
+   "ops": 13495,
+   "families": {
+    "canvas": 1,
+    "set": 2063,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7531,
+    "upper": 1087,
+    "effects": 1174
+   },
+   "svg_bytes": 487008,
+   "ms": 194.11
+  },
+  {
+   "frame": 255,
+   "hashes": [
+    "48ecf1cb1c8179f8cce9d76eef9cf28b0b62a53027c0d0bb11a9f489804c17f3",
+    "be7ee60fe6c470ffcfbeace146c65eecef0ffbd19cb6225e3865b050d917771f",
+    "5d5f278384c2cedbef583a195b35355818febc37778d99a636ddd1e432ff9461"
+   ],
+   "ops": 13385,
+   "families": {
+    "canvas": 1,
+    "set": 2062,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7484,
+    "upper": 1087,
+    "effects": 1112
+   },
+   "svg_bytes": 483037,
+   "ms": 179.982
+  },
+  {
+   "frame": 256,
+   "hashes": [
+    "165617f9dcb6375862d4a38409a85dcbfc447bc25a80d7b713d508acf24d538a",
+    "00b1271d785dfe623184e29ea92bb0c0707e07075af03de78685e7d9a2ae0eee",
+    "95d6b26596b95a5f7f867416e9a52f46b667ccc55592b10944efd16bfa74631e"
+   ],
+   "ops": 13281,
+   "families": {
+    "canvas": 1,
+    "set": 2069,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7519,
+    "upper": 1087,
+    "effects": 966
+   },
+   "svg_bytes": 479235,
+   "ms": 187.19
+  },
+  {
+   "frame": 257,
+   "hashes": [
+    "97818060681c7c06cbc38a14ebbc11c2a0336f87f03c5fa615fb09e2dda02d32",
+    "4817481f54db3729c22f4472637a202eaea0a8d7d567887751a6112eb6664401",
+    "7b659c5694a581e57d90d222b86db3a0de2623facdbe3b5105b74073e44bf77e"
+   ],
+   "ops": 13283,
+   "families": {
+    "canvas": 1,
+    "set": 2056,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7549,
+    "upper": 1087,
+    "effects": 951
+   },
+   "svg_bytes": 479664,
+   "ms": 182.272
+  },
+  {
+   "frame": 258,
+   "hashes": [
+    "dcd128c0462b5bc91f45849298e49dd90ce8c186494ff45d3165f9bd7311107d",
+    "838a5566b9f0c84fabe6fd1636f6d248958004ac59a709652c48ba5ab1a4dc06",
+    "dc48b9a2ad4045b932ac821632c19cfd48fd0ac8a5c7efab2bc5a5d8ba32896d"
+   ],
+   "ops": 13185,
+   "families": {
+    "canvas": 1,
+    "set": 2091,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7519,
+    "upper": 1087,
+    "effects": 848
+   },
+   "svg_bytes": 476262,
+   "ms": 190.371
+  },
+  {
+   "frame": 259,
+   "hashes": [
+    "3b210c72c5cbf8c176b2e35609e77035c631b6964e1e1c308e3f3a30495f9ac6",
+    "8f5e87c6a45d9a0d6d60c11f66c8010e26da50f2a9b75367175b90d0f8c6dbcb",
+    "3057f0b104b115b8d36dbbb0b870f2802ad8ad4acddb6edb3347c0038acc58d6"
+   ],
+   "ops": 13139,
+   "families": {
+    "canvas": 1,
+    "set": 2063,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7531,
+    "upper": 1087,
+    "effects": 818
+   },
+   "svg_bytes": 474995,
+   "ms": 193.959
+  },
+  {
+   "frame": 260,
+   "hashes": [
+    "d059eff419a32c2ae2d64e5e76ba8357a9a253b74317e394e201157f4007f04d",
+    "e78bab92b0454d4839a1c5c0ca053874b5201d52e7898dec26df760b18efff69",
+    "f6ea7b26ab9423f28c60b2c37248a9c2e4a976376fcf964ac40178778b6e353d"
+   ],
+   "ops": 13112,
+   "families": {
+    "canvas": 1,
+    "set": 2075,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7561,
+    "upper": 1087,
+    "effects": 749
+   },
+   "svg_bytes": 474344,
+   "ms": 195.923
+  },
+  {
+   "frame": 261,
+   "hashes": [
+    "33c00d096403f4c3c58f19ff939f5a2bfc8ecdb8567f8deb467689ad7d0d11dc",
+    "020eced8375005378796bfadbe8160a3ed3f4667b6d02055823a91fcdb99343d",
+    "d9c135be997ef9e80fee32a842f88b12fe8df0f1b243e650a48915f0ce713b74"
+   ],
+   "ops": 13075,
+   "families": {
+    "canvas": 1,
+    "set": 2063,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7549,
+    "upper": 1087,
+    "effects": 736
+   },
+   "svg_bytes": 473262,
+   "ms": 183.843
+  },
+  {
+   "frame": 262,
+   "hashes": [
+    "03e3bdbffbadbdffb5175ec02dc7d273b44b609d4d3287d40726c8494322606f",
+    "6e6dd08467399d82b1d591455548c9cd43ba44a38e9c6bcbc8c1efedd9d2b013",
+    "c1c54b7ddf7626dc35d2d8486993afa079d2342cf52be25dc6171712bad79c09"
+   ],
+   "ops": 13081,
+   "families": {
+    "canvas": 1,
+    "set": 2090,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7549,
+    "upper": 1087,
+    "effects": 715
+   },
+   "svg_bytes": 473380,
+   "ms": 183.503
+  },
+  {
+   "frame": 263,
+   "hashes": [
+    "9d8f7be98c4f5b8403c47cdeabe6af86c0813c62ed4ab063ae6d55e8b6bbacd5",
+    "f2e95f6000bbf97e8556438d1773d1dbf857f3042b6b328f68d956162f9d3beb",
+    "e160c0177d4b295625c051e94afc456228e92e83edc1b69354f1ab10bc27a4b9"
+   ],
+   "ops": 13043,
+   "families": {
+    "canvas": 1,
+    "set": 2042,
+    "skull": 561,
+    "lower": 1078,
+    "paw": 7573,
+    "upper": 1087,
+    "effects": 701
+   },
+   "svg_bytes": 472248,
+   "ms": 172.446
+  }
+ ]
+}

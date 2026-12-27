@@ -1,0 +1,61 @@
++ python3 control.py
+576 3214075 9159
+240 3848 ops 119972 bytes OK
+241 3864 ops 120376 bytes OK
+242 3884 ops 121188 bytes OK
+243 3976 ops 124416 bytes OK
+244 3976 ops 124596 bytes OK
+245 4019 ops 125935 bytes OK
+246 3978 ops 124601 bytes OK
+247 3999 ops 125284 bytes OK
+248 4273 ops 134921 bytes OK
+249 4321 ops 136476 bytes OK
+250 5238 ops 159777 bytes OK
+251 5281 ops 161081 bytes OK
+252 5228 ops 159194 bytes OK
+253 5247 ops 159774 bytes OK
+254 5224 ops 159246 bytes OK
+255 5173 ops 157871 bytes OK
+256 5136 ops 156941 bytes OK
+257 4919 ops 149389 bytes OK
+258 4875 ops 148136 bytes OK
+259 4789 ops 145687 bytes OK
+260 4724 ops 143933 bytes OK
+261 4621 ops 141421 bytes OK
+262 4584 ops 140234 bytes OK
+263 4487 ops 137388 bytes OK
+witnesses {'fur-digit0': (17, -8), 'fur-digit1': (17, -8), 'fur-digit2': (17, -8), 'fur-digit3': (17, -8), 'keratin-0': (-13, -4), 'keratin-1': (-13, -4), 'keratin-2': (-13, -4), 'keratin-3': (-13, -4), 'wear-lower-0': (57, 26), 'wear-lower-1': (99, 21), 'wear-upper-0': (57, 26), 'wear-upper-1': (99, 21)}
++ for mode in A B reverse shuffle single
++ python3 bench.py A /home/danny/Vídeos/Pasillo-19/MangaDetail-v1
+{'run': 'A', 'n': 24, 'workers': 1, 'peak_KiB': 123996, 'ops': {'median': 4602.5, 'maximum': 5281}, 'svg_bytes': {'median': 140827.5, 'maximum': 161081}, 'ms': {'median': 78.857, 'maximum': 93.321}}
++ for mode in A B reverse shuffle single
++ python3 bench.py B /home/danny/Vídeos/Pasillo-19/MangaDetail-v1
+{'run': 'B', 'n': 24, 'workers': 1, 'peak_KiB': 138048, 'ops': {'median': 13096.5, 'maximum': 13647}, 'svg_bytes': {'median': 473862.0, 'maximum': 491755}, 'ms': {'median': 186.2225, 'maximum': 197.842}}
++ for mode in A B reverse shuffle single
++ python3 bench.py reverse /home/danny/Vídeos/Pasillo-19/MangaDetail-v1
+{'run': 'reverse', 'n': 24, 'workers': 1, 'peak_KiB': 138556, 'ops': {'median': 13096.5, 'maximum': 13647}, 'svg_bytes': {'median': 473862.0, 'maximum': 491755}, 'ms': {'median': 182.382, 'maximum': 223.28}}
+exact program/SVG/BGR match reverse 24
++ for mode in A B reverse shuffle single
++ python3 bench.py shuffle /home/danny/Vídeos/Pasillo-19/MangaDetail-v1
+{'run': 'shuffle', 'n': 24, 'workers': 1, 'peak_KiB': 138716, 'ops': {'median': 13096.5, 'maximum': 13647}, 'svg_bytes': {'median': 473862.0, 'maximum': 491755}, 'ms': {'median': 180.54899999999998, 'maximum': 215.96}}
+exact program/SVG/BGR match shuffle 24
++ for mode in A B reverse shuffle single
++ python3 bench.py single /home/danny/Vídeos/Pasillo-19/MangaDetail-v1
+{'run': 'single', 'n': 1, 'workers': 1, 'peak_KiB': 121260, 'ops': {'median': 13523, 'maximum': 13523}, 'svg_bytes': {'median': 487553, 'maximum': 487553}, 'ms': {'median': 220.245, 'maximum': 220.245}}
+exact program/SVG/BGR match single 1
++ python3 -m pytest -q -s test_ink.py
+....DENY TOO_MANY_OPS line 20001: > 20000 no output
+.4px fur displacement and one flipped BGR bit detected
+.
+6 passed in 0.58s
++ python3 look.py /home/danny/Vídeos/Pasillo-19/MangaDetail-v1
+mean absolute 8-bit step at 480 2 4.3545576131687245
+mean absolute 8-bit step at 480 3 0.9122942386831275
+visible 288 of 288
+frame gaps [540.144, 518.44, 461.464, 381.868, 293.062, 177.194, 69.099, 13.133, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.717, 19.236, 43.555, 75.549, 109.569, 135.636, 152.862, 168.902, 182.954]
+B {'width': 1280, 'height': 720, 'r_frame_rate': '24/1', 'duration': '1.000000', 'nb_read_frames': '24'}
+AB {'width': 2560, 'height': 720, 'r_frame_rate': '24/1', 'duration': '1.000000', 'nb_read_frames': '24'}
+clean {'width': 1280, 'height': 720, 'r_frame_rate': '24/1', 'duration': '1.000000', 'nb_read_frames': '24'}
+track {'width': 1280, 'height': 720, 'r_frame_rate': '24/1', 'duration': '1.000000', 'nb_read_frames': '24'}
++ echo exit=0
+exit=0
