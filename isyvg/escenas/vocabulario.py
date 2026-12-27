@@ -58,7 +58,7 @@ PIEZAS = {
     "esfera": {"alto": (8, 2, 30), "material": "ceramica", "va": (*_TODO, "pelaje")},
     "caja": {"alto": (8, 1, 40), "material": "madera", "va": (*_TODO, "pelaje"), "apoyo": True},
     "cilindro": {"alto": (10, 1, 40), "material": "marmol", "va": (*_TODO, "pelaje"), "apoyo": True},
-    "gato": {"alto": (28, 16, 40), "material": "pelaje", "va": ("pelaje",), "pelos": {"corto": 1.8, "medio": 3.0, "largo": 5.0}},
+    "gato": {"alto": (36, 16, 45), "material": "pelaje", "va": ("pelaje",), "pelos": {"corto": 1.8, "medio": 3.0, "largo": 5.0}},
 }
 
 CONTENIDOS = ("agua", "cafe", "te", "leche")
