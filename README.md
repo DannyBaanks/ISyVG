@@ -53,6 +53,27 @@ La pluma dibuja trazos planos. El SDK de escenas (`isyvg/escenas`) sirve para lo
 </tr>
 </table>
 
+### Pelaje, y un gato
+
+El pelo es un sistema. Hay un solo formato, con largo, grosor y peso, y la gravedad decide cómo cae: nadie posa un pelo. En la foto de las tres bolas solo cambian el largo y el peso.
+
+<table>
+<tr>
+<td align="center"><img src="docs/escenas/img/gato_cara.jpg" width="400" alt="Cara de un gato naranja atigrado, de cerca"><br><sub><b>gato_cara</b>: cámara <code>detalle</code> con foco en el gato</sub></td>
+<td align="center"><img src="docs/escenas/img/gato_gris.jpg" width="400" alt="Gato gris de pelo largo sentado junto a una taza turquesa con leche"><br><sub><b>gato_gris</b>: el mismo gato, con otro color y pelo largo</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/escenas/img/gato.jpg" width="400" alt="Gato naranja atigrado sentado sobre una mesa de madera"><br><sub><b>gato</b></sub></td>
+<td align="center"><img src="docs/escenas/img/pelaje.jpg" width="400" alt="Tres bolas peludas: pelo corto, largo ligero y largo pesado"><br><sub><b>pelaje</b>: corto, largo ligero y largo pesado</sub></td>
+</tr>
+</table>
+
+```json
+{"cosas": [{"pieza": "gato", "color": "gris", "pelo": {"tipo": "largo", "peso": 2}}]}
+```
+
+El pelo siempre lo pinta Blender, también con `--calidad rapida`, y tarda unos minutos. Por ahora el gato solo está sentado, y ni él ni el pelaje entran en los videos.
+
 Las escenas están en `examples/escenas/`, junto con `desayuno.json` ([foto](docs/escenas/img/desayuno.jpg)).
 
 ### Cómo pintar una
@@ -218,6 +239,8 @@ Cualquier fallo aborta todo y no se emite nada: `DENY <CÓDIGO> line <n>: <detal
 - **G7** adaptador de FLOW con `tests/fixtures/vortex.trace.json`, copiado byte a byte de FLOW (SHA-256 en `SHA256SUMS.txt`).
 
 `tests/test_escenas.py` (hacen falta numpy y Pillow): el vocabulario, los casos del corpus, el registro de fallos y que la guía solo enseñe cosas que funcionan. Las que pintan de verdad se saltan solas; `ISYVG_FOTO=1` las corre.
+
+`tests/test_pelo.py` y `tests/test_animal.py`: la caída del pelo contra la ecuación de una varilla que se dobla por su peso, que los mechones no atraviesen nada, y que el gato tenga forma de gato y no lleve remolino en el lomo.
 
 `tests/test_gates_external.py` (se saltan solos si faltan `../FLOW`, `../FlowSight` o ImageMagick; rutas configurables con `ISYVG_FLOW_REPO` e `ISYVG_FLOWSIGHT_REPO`):
 

@@ -19,6 +19,7 @@ class Parte:
     caras: np.ndarray            # (m, 4); a triangle repeats its last vertex
     papel: str = "cuerpo"        # "cuerpo" takes the agent's material
     uv: np.ndarray | None = None # per vertex, only where a drawing goes
+    color: np.ndarray | None = None   # per vertex, linear rgb, only for skins
 
 
 def _soft(pts, r, steps):
@@ -205,7 +206,14 @@ def _esfera(h, f, _):
     return [torno([(0, 0), *pts[1:-1], (0, h)], f, 0.0001)]
 
 
+def _gato(h, f, _):
+    from .animal import envoltura
+    v, c = envoltura("gato", bool(f))
+    return [Parte(v * h / 32, c)]
+
+
 HACER = {
+    "gato": _gato,
     "taza": _taza, "vaso": _vaso, "botella": _botella, "cuenco": _cuenco, "plato": _plato, "libro": _libro,
     "vela": _vela, "naranja": _naranja, "cuadro": _cuadro, "esfera": _esfera,
     "caja": lambda h, f, _: [bloque(h, h, h, min(0.004, h * 0.06), f)],

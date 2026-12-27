@@ -92,6 +92,8 @@ def planificar(raw) -> Plan:
         if pieza in fisica.SIN_FISICA:
             sirven = ", ".join(p for p in PIEZAS if p not in fisica.SIN_FISICA)
             no("SIN_FISICA", f"{aqui}.pieza", f"En un video todavía no va «{pieza}», porque {fisica.SIN_FISICA[pieza]}. Van: {sirven}", pieza)
+        if c.get("material") == "pelaje":
+            no("SIN_FISICA", f"{aqui}.material", "En un video todavía no va «pelaje»: el pelo cae por su peso, pero aún no se mueve con la cosa", "pelaje")
         if "movimiento" not in c:
             if extra := [k for k in CAMPOS if k in c]:
                 no("SIN_MOVIMIENTO", f"{aqui}.{extra[0]}", f"«{extra[0]}» va junto con \"movimiento\": \"cae\"", extra[0])

@@ -34,8 +34,8 @@ Cerrado a propósito. `python3 -m isyvg.escenas palabras` lo imprime completo: d
 
 | El agente elige | Hay |
 |---|---|
-| `pieza` | taza, vaso, botella, cuenco, plato, libro, vela, naranja, cuadro, esfera, caja, cilindro |
-| `material` | cerámica, barro, vidrio, acero, cobre, oro, madera, mármol, plástico, goma, tela, cera |
+| `pieza` | taza, vaso, botella, cuenco, plato, libro, vela, naranja, cuadro, esfera, caja, cilindro, gato |
+| `material` | cerámica, barro, vidrio, acero, cobre, oro, madera, mármol, plástico, goma, tela, cera, pelaje |
 | `luz` | ventana, dorada, nublado, estudio, noche |
 | `camara` | producto, tres_cuartos, a_ras, cenital, detalle |
 | `lugar` | estudio, estudio_oscuro, mesa_madera, mesa_marmol |
@@ -81,6 +81,32 @@ Un video es la misma escena más lo que cae. `video.py` la resuelve como foto, `
 
 El plan de usar Rapier como motor aparte es de Muse, que lanzó el mismo reto a tres modelos. La forma de meterlo en el SDK viene de la entrega de Qwen 4 y la física, de la de DeepSeek 4.1.
 
+### El pelo es un sistema, no un dibujo
+
+`pelo.py` no coloca ni posa pelos. Hay **un formato** (`Formato`): largo, grosor, peso, de qué es la fibra y cómo sale de la piel. `corto`, `medio` y `largo` son el mismo formato con otro largo. Lo demás sale de tres capas:
+
+1. **Comportamiento.** Cada mechón es una varilla elástica clavada en la piel que se dobla por su propio peso. Todo cabe en un número, `16·ρ·g·peso·largo³ / (E·grosor²)`: abajo de 1 el pelo se sostiene y arriba de 10 cuelga. Por eso el doble de largo cae ocho veces más, sin que nadie lo escriba. Una prueba lo compara con la misma ecuación integrada por otro camino.
+2. **Relación.** Los mechones se apoyan en la piel, en el pelo que tienen abajo y en la mesa. La dirección de crecimiento es un campo sobre la piel, con su remolino donde nace.
+3. **Dibujo.** Las hebras se leen de los mechones ya resueltos. Cuántas son y qué tan gruesas depende de cuánto mide un pixel ahí, y no cambia nada de lo anterior.
+
+La idea viene de ISyWorld: una tabla de materia (`FIBRAS`, como su `matter.js`) que dice qué valores tienen fuente en `seguro`, el peso sale de la densidad y el dibujo va aparte. Nada en el sistema sabe que la fibra es pelo de animal: una pluma o un pasto serían otra fila y otro formato, pero no están hechos ni probados.
+
+Lo pinta Blender, también en `rapida`. Bob trae un pelo propio, pero ahí la caída se escribe a mano (`lift`, `lie`), no recibe hebras ya resueltas.
+
+Falta: que una cosa aplaste el pelo de otra y que el pelo se mueva en un video.
+
+### Un animal son huesos con carne, en zonas
+
+`animal.py` no tiene un gato esculpido. Tiene una lista de `Hueso`: dos puntos, un radio en cada uno y la zona a la que pertenece. La piel es la unión suave de todos. Otra pose mueve puntos; otro animal cambia la lista.
+
+- **Las zonas** (cráneo, mejilla, pecho, lomo, pata, cola…) dicen cuántas veces el largo del formato mide ahí el pelo, qué tan acostado va y qué tan claro es. El formato sigue siendo uno: `"pelo": "largo"` alarga todo el gato y conserva las proporciones.
+- **La dirección** sale de los mismos huesos: en la cara se aleja de la nariz y en el cuerpo va hacia abajo o hacia cada punta. En medio se mezcla, así que es continua, y una prueba revisa que en el lomo nunca se anule: ahí nacería un remolino.
+- **Las rayas** son una función del lugar en el cuerpo. El color que se pide es el del pelo; el de las rayas y el claro salen de él.
+- **Los bigotes** son la misma varilla que cualquier pelo, solo más gruesa.
+- Con `camara: detalle` y `foco` en un animal, el encuadre es su cara.
+
+La pose sentada, la altura y la mezcla de naranja con crema vienen de los gatos de ISyWorld (`salas/gatos.js`, `vida/cuerpo.js`). Solo hay esa pose, y un gato no entra en los videos.
+
 ## 5. El corpus que crece solo
 
 Lo común es que un fallo se guarde cuando alguien lo confirma y lo explica. Aquí nadie reporta nada.
@@ -124,7 +150,7 @@ Contra una captura de pantalla haría falta otro `lugar`, «pantalla», con piez
 ## 7. Límites
 
 - El registro no sabe si algo se ve **feo** o no parece lo que es. La luz dorada salió azul en mi primera prueba y ningún aviso saltó; lo vi a ojo y de ahí nació `LUZ_NO_LLEGA`. Ese hueco siempre va a existir.
-- Las 12 piezas son de bodegón. No hay gente, plantas, tela suelta, cuartos ni exteriores.
+- Doce piezas son de bodegón y la otra es un gato. No hay gente, plantas, tela suelta, cuartos ni exteriores.
 - La luz que el vidrio concentra sobre la mesa no se calcula; su sombra es una aproximación.
 - Un proceso que muere se anota hasta la corrida siguiente, no en el instante.
 - Si una escena no tiene nombre y no viene de un archivo, sus fallos se guardan pero no se ligan con su cura.

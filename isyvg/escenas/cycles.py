@@ -18,7 +18,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from . import animal, pelo
 from .escena import malla
+from .formas import Parte
 from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
 
 DENTRO = Path(__file__).with_name("cycles_dentro.py")
@@ -86,6 +88,41 @@ def _blender():
     return exe
 
 
+def pixel_en(plano, cosa, size):
+    """Metres that one pixel covers where the thing is."""
+    d = np.linalg.norm(np.array(plano.ojo) - np.array([*cosa.casco.mean(0), cosa.at[2] + cosa.alto / 2]))
+    return float(d * 36 / plano.lente / size[0])
+
+
+def vestir(cosa, partes, pixel):
+    """Skin and strands of a furry thing: together they fill the size it asked for."""
+    suelo = cosa.at[2]
+    pieles, hondo = pelo.bajo_el_pelo([(p.verts, p.caras) for p in partes], cosa.pelo, suelo)
+    semilla = int.from_bytes(cosa.id.encode()[:6], "little") % 2 ** 32
+    abrigo = pelo.pelaje(pieles, cosa.pelo, hondo, semilla=semilla, suelo=suelo)
+    for p, (v, _) in zip(partes, pieles):
+        d, n = abrigo.campo.mira(v)
+        p.verts = v - (d[:, None] + 0.0003) * n
+    return partes, pelo.dibujar(abrigo, pixel, semilla=semilla + 1, suelo=suelo)
+
+
+def animar(cosa, pixel):
+    """An animal in its place: skins, strands (coat and whiskers) and eyes."""
+    base = animal.lineal(cosa.color or COLORES[MATERIALES["pelaje"]["color"]])
+    semilla = int.from_bytes(cosa.id.encode()[:6], "little") % 2 ** 32
+    pieles, abrigo, bigotes, ojos = animal.vestir(cosa.pieza, cosa.alto, cosa.pelo, (base, base * (0.27, 0.19, 0.14), 0.35 * base + 0.65 * animal.lineal("#efe4d0")), pixel, semilla)
+    c, s = np.cos(cosa.giro), np.sin(cosa.giro)
+    gira, at = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]), np.array(cosa.at)
+    for h in (abrigo, bigotes):
+        h.puntos = (h.puntos @ gira.T + at).astype(np.float32)
+    marcos = []
+    for centro, ejes, radio in ojos:
+        m = np.eye(4)
+        m[:3, :3], m[:3, 3] = gira @ ejes * radio, gira @ centro + at
+        marcos.append({"marco": m.tolist(), "iris": "#9a9a46"})
+    return [Parte(v @ gira.T + at, f, "piel", color=k) for v, f, k in pieles], [abrigo, bigotes], {"ojos": marcos}
+
+
 def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
     """Render to `salida`. Returns what the engine reported."""
     size, samples = CALIDAD[calidad]
@@ -95,16 +132,30 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
         mallas, cosas = {}, []
         for i, c in enumerate(plano.cosas):
             parts = []
-            for j, p in enumerate(malla(c, True)):
+            partes, vivo = malla(c, True), {}
+            if c.pieza in animal.ANIMALES:
+                partes, h, vivo = animar(c, pixel_en(plano, c, size))
+                for n, x in enumerate(h):
+                    mallas |= {f"c{i}h{n}{k}": v for k, v in (("p", x.puntos), ("r", x.radio), ("t", x.tono), ("c", x.tinte))}
+                vivo["hebras"] = [f"c{i}h{n}" for n in range(len(h))]
+            elif c.pelo:
+                partes, h = vestir(c, partes, pixel_en(plano, c, size))
+                mallas |= {f"c{i}h{k}": v for k, v in (("p", h.puntos), ("r", h.radio), ("t", h.tono))}
+            for j, p in enumerate(partes):
                 key = f"c{i}p{j}"
                 mallas[key + "v"], mallas[key + "f"] = p.verts, p.caras
                 if p.uv is not None:
                     mallas[key + "u"] = p.uv
+                if p.color is not None:
+                    mallas[key + "c"] = p.color
                 parts.append({"clave": key, "papel": p.papel})
             m = MATERIALES.get(c.material)
             d = {"id": c.id, "at": c.at, "partes": parts, "material": m and {
                 "receta": m["receta"], "rugoso": m["rugoso"],
                 "tono": m.get("tono") or (c.color or COLORES[m["color"]] if m["color"] else None)}}
+            d |= vivo
+            if c.pelo and not vivo:
+                d["pelo"] = f"c{i}h"
             if c.dibujo:
                 d["imagen"] = f"lamina{i}.png"
                 _lamina(c.dibujo, tmp / d["imagen"])

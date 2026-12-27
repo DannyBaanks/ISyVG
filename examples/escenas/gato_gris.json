@@ -1,0 +1,10 @@
+{
+ "escena": "gato gris con su leche",
+ "lugar": "mesa_madera",
+ "luz": "estudio",
+ "camara": "producto",
+ "cosas": [
+  {"id": "gris", "pieza": "gato", "color": "gris", "pelo": "largo", "giro": 30},
+  {"pieza": "taza", "color": "turquesa", "contenido": "leche", "junto_a": "gris", "separacion_cm": 3}
+ ]
+}

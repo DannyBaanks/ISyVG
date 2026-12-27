@@ -71,7 +71,10 @@ def palabras():
                                 (f"guarda «dentro» {' o '.join(v.RUEDAN)}", k == "cuenco")) if on]
         out.append(f"  {k:<9} {a} ({lo} a {hi})  {', '.join(p['va']) or 'trae su material'}" + (f"  [{'; '.join(more)}]" if more else ""))
     tinted = ", ".join(k for k, m in v.MATERIALES.items() if m["color"])
-    out += ["  No hay animales, personas ni otra comida. Si te piden algo que no está, pinta lo demás y dilo al terminar", "",
+    out += ["  De animales solo hay gato, sentado y atigrado: su color es el del pelo y trae pecho y patas claros. Con la cámara detalle y foco en él, sale su cara. No hay otros animales, personas ni otra comida. Si te piden algo que no está, pinta lo demás y dilo al terminar", "",
+            "PELO (con \"material\": \"pelaje\"): \"pelo\": \"" + "\", \"".join(v.PELOS) + "\" (" + ", ".join(f"{cm:g}" for cm in v.PELOS.values()) + " cm; en un gato, " + ", ".join(f"{cm:g}" for cm in v.PIEZAS["gato"]["pelos"].values()) + ").",
+            "  O con más detalle: \"pelo\": {\"tipo\": \"largo\", \"largo_cm\": 4, \"peso\": 3}. Peso 1 es pelo seco, 0.3 esponjado y 4 pesado o húmedo",
+            "  Cómo cae no se pide: el sistema lo calcula con su largo y su peso", "",
             f"COLORES (solo en {tinted}): {', '.join(v.COLORES)} o #rrggbb", f"CONTENIDOS: {', '.join(v.CONTENIDOS)}",
             "LUGARES (escribe el nombre, no la descripción): " + "; ".join(f"{k} ({t})" for k, t in v.LUGARES.items()),
             "LUCES: " + "; ".join(f"{k}, {t['dice']}" for k, t in v.LUCES.items()) + ". Con lado: {\"tipo\": \"ventana\", \"lado\": \"derecha\"}",

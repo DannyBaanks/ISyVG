@@ -37,6 +37,7 @@ MATERIA = {
     "acero": (7850, 0.40, 0.30), "cobre": (8900, 0.40, 0.20), "oro": (19300, 0.40, 0.10),
     "madera": (700, 0.50, 0.30), "marmol": (2700, 0.45, 0.25), "plastico": (950, 0.35, 0.45),
     "goma": (1100, 0.90, 0.75), "tela": (480, 0.60, 0.10), "cera": (900, 0.50, 0.10),
+    "pelaje": (90, 0.60, 0.10),   # something stuffed; a video still refuses it, see video.py
     None: (620, 0.70, 0.55),   # the orange, which has no material: it floats, so it is lighter than water
 }
 RUEDA = {"naranja": 0.006, "esfera": 0.003}      # rolling resistance, where it rolls by nature
@@ -46,7 +47,7 @@ HUECAS = tuple(LLENO)
 
 # What stands on nothing analytic yet. A solid shape in its place would lie:
 # an orange would rest on an invisible lid instead of going in.
-SIN_FISICA = {"cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
+SIN_FISICA = {"gato": "no es una cosa rígida", "cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
 
 
 def _forma(cosa):

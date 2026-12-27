@@ -17,9 +17,9 @@ from math import ceil, cos, hypot, isfinite, pi, radians, sin
 
 import numpy as np
 
-from . import formas
-from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, COLORES, CONTENIDOS, LADOS, LUCES,
-                          LUGARES, MATERIALES, MAX_COSAS, PIEZAS, QUISO, RUEDAN)
+from . import animal, formas, pelo
+from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, CAMPOS_PELO, COLORES, CONTENIDOS, LADOS, LUCES, LUGARES,
+                          MATERIALES, MAX_COSAS, PELO_CM, PELO_PESO, PELOS, PIEZAS, QUISO, RUEDAN)
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 NOMBRE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
@@ -55,6 +55,7 @@ class Cosa:
     giro: float = 0.0
     at: tuple = (0.0, 0.0, 0.0)
     casco: np.ndarray | None = None   # convex outline of its base, placed
+    pelo: pelo.Formato | None = None  # the one format of hair it is covered with
     pose: tuple | None = None         # (rotation 3x3, where its middle is): the physics put it there
 
 
@@ -165,6 +166,31 @@ def _chocan(a, b, aire=0.0):
     return True
 
 
+def _pelo(c, material, alto, pieza, no, palabra, aqui):
+    """The format of hair of one thing. Only values: the fall is worked out, not asked for."""
+    dice = c.get("pelo")
+    if material != "pelaje":
+        if dice is not None:
+            no("SIN_PELAJE", f"{aqui}.pelo", "«pelo» va junto con \"material\": \"pelaje\"" + ("" if "pelaje" in PIEZAS[pieza]["va"] else ". Lo llevan: " + ", ".join(p for p, s in PIEZAS.items() if "pelaje" in s["va"])), pieza)
+        return None
+    if not isinstance(dice, dict):
+        dice = {} if dice is None else {"tipo": dice}
+    for k in dice:
+        if k not in CAMPOS_PELO:
+            no("CAMPO_DESCONOCIDO", f"{aqui}.pelo.{str(k)[:40]}", f"{_cerca(k, CAMPOS_PELO)}Los campos de «pelo» son: {', '.join(CAMPOS_PELO)}. Cómo cae no se pide: sale de su largo y su peso", "pelo", str(k)[:40])
+    tipo = palabra(dice.get("tipo", "corto"), PELOS, "PELO_DESCONOCIDO", f"{aqui}.pelo.tipo", "El pelo")
+    cm, peso = dice.get("largo_cm", PIEZAS[pieza].get("pelos", PELOS).get(tipo, 1)), dice.get("peso", 1)
+    if not _numero(cm) or not PELO_CM[0] <= cm <= PELO_CM[1]:
+        no("PELO_VALOR", f"{aqui}.pelo.largo_cm", f"El pelo mide de {PELO_CM[0]} a {PELO_CM[1]} cm", "largo_cm")
+    elif cm > alto * 50:
+        no("PELO_VALOR", f"{aqui}.pelo", f"Un pelo de {cm} cm es más largo que la mitad de la cosa, que mide {alto * 100:g}. Sube su alto_cm a {ceil(cm * 2)} o acorta el pelo con largo_cm", "mas_que_la_cosa")
+    if not _numero(peso) or not PELO_PESO[0] <= peso <= PELO_PESO[1]:
+        no("PELO_VALOR", f"{aqui}.pelo.peso", f"El peso va de {PELO_PESO[0]} (muy ligero) a {PELO_PESO[1]} (mojado); 1 es el de un pelo seco", "peso")
+    if not (tipo and _numero(cm) and _numero(peso)):
+        return None
+    return pelo.Formato(largo=cm / 100, peso=float(peso))
+
+
 def resolver(raw) -> Plano:
     mal: list[Problema] = []
 
@@ -250,6 +276,7 @@ def resolver(raw) -> Plano:
         if not _numero(alto) or not low <= alto <= high:
             no("TAMANO", f"{aqui}.alto_cm", f"Una pieza «{pieza}» mide de {low} a {high} cm; lo usual es {usual}", pieza)
             alto = usual
+        formato = _pelo(c, material, alto / 100, pieza, no, palabra, aqui)
         contenido = c.get("contenido")
         if contenido is not None:
             if not sabe.get("llena"):
@@ -287,7 +314,7 @@ def resolver(raw) -> Plano:
             continue
         if len(mal) > antes:
             continue
-        cosa = Cosa(cid, pieza, material, albedo(COLORES.get(color, color)) if color else None, alto / 100, contenido, dibujo, radians(giro))
+        cosa = Cosa(cid, pieza, material, albedo(COLORES.get(color, color)) if color else None, alto / 100, contenido, dibujo, radians(giro), pelo=formato)
         verts = np.concatenate([p.verts for p in formas.hacer(pieza, cosa.alto) if p.papel != "flama"])
         cosa.casco = _casco(verts, giro=cosa.giro)
         if "dentro" in c:
@@ -322,6 +349,9 @@ def _acomodar(cosa, c, cosas, cual, sobre, no, aqui):
         base = cual[c["sobre"]]
         if not PIEZAS[base.pieza].get("apoyo"):
             no("NO_APOYA", f"{aqui}.sobre", f"Nada se sostiene sobre «{base.pieza}». " + ("Adentro sí: usa «dentro»" if base.pieza == "cuenco" else "Sirven: " + ", ".join(p for p, s in PIEZAS.items() if s.get("apoyo"))), base.pieza)
+            return
+        if base.pelo:
+            no("NO_APOYA", f"{aqui}.sobre", f"«{base.id}» está cubierta de pelo y lo de encima se hundiría. Ponla junto_a", "pelaje")
             return
         arriba = base.alto
         if base.pieza == "plato":
@@ -403,6 +433,9 @@ def _guardar(cosa, c, n, lista, base, no, aqui):
         return
     if cosa.pieza not in RUEDAN:
         no("NO_VA_DENTRO", donde, f"Dentro de un cuenco van: {', '.join(RUEDAN)}", cosa.pieza)
+        return
+    if cosa.pelo:
+        no("NO_VA_DENTRO", donde, "El pelo todavía no se aplasta contra un cuenco. Usa junto_a", "pelaje")
         return
     if base.contenido:
         no("NO_VA_DENTRO", donde, f"«{base.id}» ya está lleno de {base.contenido}. Quítale «contenido»", "lleno")
@@ -494,6 +527,9 @@ def _encuadrar(plano, paso=()):
     cam = CAMARAS[plano.camara]
     todas = {c.id: np.concatenate([p.verts for p in malla(c)]) for c in plano.cosas}
     solo = plano.foco and plano.camara == "detalle"
+    if solo and (c := next(c for c in plano.cosas if c.id == plano.foco)).pieza in animal.ANIMALES:
+        v = todas[c.id]      # up close, an animal is its face
+        todas[c.id] = v[v[:, 2] > c.at[2] + c.alto * animal.cara_desde(c.pieza)]
     pts = np.concatenate([*([todas[plano.foco]] if solo else todas.values()), *paso])
     a, g = radians(cam["alza"]), radians(cam["giro"])
     away = np.array([sin(g) * cos(a), -cos(g) * cos(a), sin(a)])
