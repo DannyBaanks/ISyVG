@@ -6,24 +6,27 @@
 
 Nothing is animated by hand. The scene is solved as for a picture, Rapier says
 where each thing is at each frame, the camera is placed once so the whole path
-fits, the exposure is measured once, and Bob paints. Same scene, same video.
+fits, the exposure is measured once, and Bob paints. With hair, the coats move
+in small steps along those poses and Blender paints. Same scene, same video.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
 
-from . import bob, fisica
+from . import bob, cycles, fisica, pelo, pelo_vivo
 from .cycles import CALIDAD, MotorError
-from .escena import Plano, Problema, Rechazo, _encuadrar, malla, resolver
+from .escena import Plano, Problema, Rechazo, _encuadrar, malla, resolver, suelta
 from .fallos import Corrida
 from .vocabulario import PIEZAS
 
@@ -92,8 +95,6 @@ def planificar(raw) -> Plan:
         if pieza in fisica.SIN_FISICA:
             sirven = ", ".join(p for p in PIEZAS if p not in fisica.SIN_FISICA)
             no("SIN_FISICA", f"{aqui}.pieza", f"En un video todavía no va «{pieza}», porque {fisica.SIN_FISICA[pieza]}. Van: {sirven}", pieza)
-        if c.get("material") == "pelaje":
-            no("SIN_FISICA", f"{aqui}.material", "En un video todavía no va «pelaje»: el pelo cae por su peso, pero aún no se mueve con la cosa", "pelaje")
         if "movimiento" not in c:
             if extra := [k for k in CAMPOS if k in c]:
                 no("SIN_MOVIMIENTO", f"{aqui}.{extra[0]}", f"«{extra[0]}» va junto con \"movimiento\": \"cae\"", extra[0])
@@ -112,7 +113,7 @@ def planificar(raw) -> Plan:
     if cosas and not mueve and not mal:
         no("SIN_MOVIMIENTO", "cosas", "Nada se mueve. Ponle a una cosa \"movimiento\": \"cae\" y «desde_cm»", "nada")
     try:
-        plano = resolver(quieta)
+        plano = resolver(quieta, set(mueve))
     except Rechazo as e:
         raise Rechazo([*mal, *e.problemas]) from None
     if mal:
@@ -146,7 +147,11 @@ def _en_mesa(plano):
 
 def simular(plan: Plan):
     """Run the physics and aim the camera. Returns (plan per frame, report, notices)."""
-    sale = fisica.simular(plan.cuerpos, plan.plano.lugar, plan.cuadros, plan.fps)
+    # Hair needs to know where the body was between frames too.
+    k = pelo_vivo.HZ // plan.fps if any(c.pelo for c in plan.plano.cosas) else 1
+    sale = fisica.simular(plan.cuerpos, plan.plano.lugar, plan.cuadros * k, plan.fps * k)
+    if k > 1:
+        sale["pasos"], sale["cuadros"] = sale["cuadros"], sale["cuadros"][::k]
     planos = [_poner(plan.plano, f) for f in sale["cuadros"]]
     # One camera for the whole video, so it has to see all that moves, not only
     # where it ends. What leaves the table is not followed.
@@ -195,8 +200,43 @@ def _encima(plano, hueca, otra):
     return near and 0 < b.pose[1][2] - mouth[2] < b.alto / 2 + 0.002
 
 
-def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600):
-    """One PNG per frame with Bob, light measured once. Frames where nothing moved are copied."""
+def _pose(k):
+    return pelo_vivo.Pose(fisica.matriz(k["q"]), np.array(k["p"]))
+
+
+def mecer(plan: Plan, sale, hilos=None):
+    """How every coat moves: {id: (coat, its locks at each frame)}. Hair follows the bodies, it does not push them.
+
+    Locks only meet what is around the coat, never each other, so a coat is cut
+    in bunches and each processor moves some: the result is the same.
+    """
+    cosas = plan.plano.cosas
+    partes = {c.id: [(p.verts, p.caras) for p in suelta(c)][:None if c.pelo else 1] for c in cosas}
+    abrigos, campos = {}, {}
+    for c in cosas:
+        if c.pelo:
+            # Grown upright around its own middle, with no table under it: the first steps bring that.
+            abrigos[c.id] = pelo.pelaje(partes[c.id], c.pelo, pelo.hondura(partes[c.id], c.pelo), semilla=cycles.semilla(c), suelo=-9.0)
+        campos[c.id] = abrigos[c.id].campo if c.pelo else pelo.Campo(partes[c.id], 0.012)
+    cada = pelo_vivo.HZ // plan.fps
+    pasos = [f["cosas"] for f in sale["pasos"][:(plan.cuadros - 1) * cada + 1]]
+    pasos = [pasos[0]] * round(fisica.ASIENTA * pelo_vivo.HZ) + pasos
+    camino = {k: [(_pose(f[k]), f[k]["dormida"]) for f in pasos] for k in campos}
+    hilos = hilos or max(1, (os.cpu_count() or 2) // 2)
+    trozos = [(k, t) for k, a in abrigos.items() for t in a.trozos(1200)]
+    pide = [(t, camino[k], [(campos[o], camino[o]) for o in campos if o != k], cada, plan.cuadros) for k, t in trozos]
+    if hilos == 1 or len(pide) == 1:
+        hechos = [pelo_vivo.mover(*p) for p in pide]
+    else:
+        with ProcessPoolExecutor(min(hilos, len(pide)), initializer=cycles.amable) as ex:
+            hechos = list(ex.map(pelo_vivo.mover, *zip(*pide)))
+    return {k: (a, np.concatenate([h for (q, _), h in zip(trozos, hechos) if q == k], 1)) for k, a in abrigos.items()}
+
+
+def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600, pelajes=None):
+    """One PNG per frame, light measured once: Bob, or Blender if there is hair. Frames where nothing moved are copied."""
+    if pelajes:
+        return cycles.filmar(planos, pelajes, carpeta, calidad, hilos, limite)
     size, spp = CALIDAD[calidad]
     exe = bob.encontrar()
     if not exe:
@@ -242,7 +282,7 @@ def _acta(raw, info: InformeVideo):
     f, plan = info.fisica, info.plan
     return {
         "escena": raw, "video": {"segundos": plan.segundos, "fps": plan.fps, "cuadros": plan.cuadros},
-        "fisica": {"motor": f["motor"], "pasos_por_segundo": fisica.HZ, "gravedad": fisica.G, "materia": "estimada, no medida",
+        "fisica": {"motor": f["motor"], "pasos_por_segundo": f["pasos_por_segundo"], "gravedad": fisica.G, "materia": "estimada, no medida",
                    "cuerpos": [{k: v for k, v in c.items() if k != "forma"} | {"forma": c["forma"]["tipo"], "masa_kg": f["masas_kg"][c["id"]]} for c in plan.cuerpos],
                    "energia": f["energia"]},
         "toques": f["toques"], "cuadros": f["cuadros"], "pintura": info.pintura,
@@ -269,11 +309,12 @@ def video(raw, carpeta, calidad="rapida", hilos=None, gif=False, pinta=True) -> 
             run.fallos(notas, "medir")
             info = InformeVideo(plan, sale, notas)
             if pinta:
+                pelajes = mecer(plan, sale, hilos) if any(c.pelo for c in plan.plano.cosas) else None
                 carpeta = Path(carpeta)
                 carpeta.mkdir(parents=True, exist_ok=True)
                 for old in carpeta.glob("cuadro_[0-9][0-9][0-9].png"):   # a longer take must not leave its tail
                     old.unlink()
-                pngs, info.pintura = pintar(planos, carpeta, calidad, hilos)
+                pngs, info.pintura = pintar(planos, carpeta, calidad, hilos, pelajes=pelajes)
                 run.extra["motor"] = {k: info.pintura[k] for k in ("motor", "tamano")}
                 hechos = [*pngs, *armar(carpeta, plan.plano.nombre.replace(" ", "_") or "video", plan.fps, gif)]
                 info.archivos = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in hechos}

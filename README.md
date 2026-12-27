@@ -72,7 +72,7 @@ El pelo es un sistema. Hay un solo formato, con largo, grosor y peso, y la grave
 {"cosas": [{"pieza": "gato", "color": "gris", "pelo": {"tipo": "largo", "peso": 2}}]}
 ```
 
-El pelo siempre lo pinta Blender, también con `--calidad rapida`, y tarda unos minutos. Por ahora el gato solo está sentado, y ni él ni el pelaje entran en los videos.
+El pelo siempre lo pinta Blender, también con `--calidad rapida`, y tarda unos minutos. En los videos el pelo se mueve (más abajo). Por ahora el gato solo está sentado y no entra en ellos.
 
 Las escenas están en `examples/escenas/`, junto con `desayuno.json` ([foto](docs/escenas/img/desayuno.jpg)).
 
@@ -136,7 +136,11 @@ python3 -m isyvg.escenas video mi_escena.json -o carpeta --gif                  
 
 La física es de [Rapier](https://rapier.rs), que corre aparte con Bun o Node, y los cuadros los pinta Bob; el MP4 lo arma ffmpeg. Todo lo que está en la mesa tiene peso, así que el libro se mueve si algo lo golpea con fuerza. En `acta.json` queda dónde estuvo cada cosa en cada cuadro, qué tocó a qué y cuánta energía había. El ejemplo completo está en `examples/escenas/video/naranja_que_cae.json`.
 
-Todavía no van el cuenco, el plato ni el cuadro. Los líquidos no se derraman, por eso lo que cae va vacío, y las cosas no se rompen. El peso, la fricción y el rebote de cada material son estimados.
+Si algo lleva `"material": "pelaje"`, su pelo se mueve también: se queda atrás, se levanta al caer, se aplasta donde toca y vuelve. Nadie lo anima; sale del mismo formato de las fotos, con inercia y aire. Sobre algo peludo se puede dejar caer otra cosa, y se hunde lo que su peso diga. Estos videos los pinta Blender y tardan mucho más, de 25 a 40 segundos por cuadro en `rapida`. El de aquí es `examples/escenas/video/peluda_que_cae.json`.
+
+<img src="docs/escenas/img/peluda_que_cae.gif" width="560" alt="Una bola peluda turquesa cae y choca con un cojín peludo; una naranja se hunde en el cojín">
+
+Todavía no van el gato, el cuenco, el plato ni el cuadro. Los líquidos no se derraman, por eso lo que cae va vacío, y las cosas no se rompen. El peso, la fricción y el rebote de cada material son estimados.
 
 ### Los fallos se anotan solos
 
@@ -239,6 +243,8 @@ Cualquier fallo aborta todo y no se emite nada: `DENY <CÓDIGO> line <n>: <detal
 - **G7** adaptador de FLOW con `tests/fixtures/vortex.trace.json`, copiado byte a byte de FLOW (SHA-256 en `SHA256SUMS.txt`).
 
 `tests/test_escenas.py` (hacen falta numpy y Pillow): el vocabulario, los casos del corpus, el registro de fallos y que la guía solo enseñe cosas que funcionan. Las que pintan de verdad se saltan solas; `ISYVG_FOTO=1` las corre.
+
+`tests/test_pelo_vivo.py`: el vaivén de un mechón contra la teoría, que el pelo se quede atrás, se levante en una caída, se aplaste y vuelva, y que una bola peluda se hunda hasta donde su pelo la sostiene.
 
 `tests/test_pelo.py` y `tests/test_animal.py`: la caída del pelo contra la ecuación de una varilla que se dobla por su peso, que los mechones no atraviesen nada, y que el gato tenga forma de gato y no lleve remolino en el lomo.
 

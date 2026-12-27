@@ -3,6 +3,8 @@
 Knows nothing about the vocabulary beyond recipe names. Usage:
   blender -b --factory-startup --python cycles_dentro.py -- FOLDER
 FOLDER holds plano.json and mallas.npz; foto.png and dentro.json are written.
+With "cuadros" in the plan it stays open instead: for every line on stdin it
+reads cuadro.npz (where each thing went, and its strands) and writes foto.png.
 """
 
 import json
@@ -324,7 +326,9 @@ def objeto(name, verts, faces, mat, smooth=True, uv=None, at=None):
     return o
 
 
-for c in P["cosas"]:
+SUYOS = []       # every object of a thing, marked with the number of the thing
+for i, c in enumerate(P["cosas"]):
+    antes = set(bpy.data.objects)
     for h in c.get("hebras", ()):
         hebras(f"{c['id']}.{h}", M[h + "p"], M[h + "r"], M[h + "t"], pelo(None, 0.3), M[h + "c"])
     for e in c.get("ojos", ()):
@@ -361,6 +365,10 @@ for c in P["cosas"]:
         if key + "c" in M:
             rgba = np.concatenate([M[key + "c"], np.ones((len(M[key + "c"]), 1))], 1)
             o.data.attributes.new("color", "FLOAT_COLOR", "POINT").data.foreach_set("color", rgba.astype(np.float32).ravel())
+    for o in bpy.data.objects:
+        if o not in antes:
+            o["cosa"] = i
+            SUYOS.append(o)
 
 
 # -------------------------------------------------------------------- set
@@ -505,5 +513,23 @@ r.image_settings.file_format = "PNG"
 r.image_settings.color_mode = "RGB"
 r.image_settings.color_depth = "8"
 S.render.dither_intensity = 0
-tirar(folder / "foto.png", w, h, P["muestras"], True)
+if not P.get("cuadros"):
+    tirar(folder / "foto.png", w, h, P["muestras"], True)
 (folder / "dentro.json").write_text(json.dumps({"exposicion": round(S.view_settings.exposure, 3), "blender": bpy.app.version_string}))
+if P.get("cuadros"):
+    base = {o.name: o.matrix_world.copy() for o in SUYOS}
+    print("\nISYVG LISTO", flush=True)
+    for _ in sys.stdin:
+        with np.load(folder / "cuadro.npz") as F:
+            for i, c in enumerate(P["cosas"]):
+                va = Matrix(F[f"c{i}"].tolist())
+                for o in SUYOS:
+                    if o["cosa"] != i:
+                        continue
+                    if o.type == "CURVES":
+                        o.data.attributes["position"].data.foreach_set("vector", F[c["pelo"]].ravel())
+                        o.data.update_tag()
+                    else:
+                        o.matrix_world = va @ base[o.name]
+        tirar(folder / "foto.png", w, h, P["muestras"], True)
+        print("\nISYVG CUADRO", flush=True)

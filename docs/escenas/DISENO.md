@@ -75,6 +75,7 @@ Un video es la misma escena más lo que cae. `video.py` la resuelve como foto, `
 - **Todo pesa.** También lo que nadie empuja. Si el libro se queda quieto es porque la física lo deja quieto.
 - **Las formas son las que se pintan.** Esfera, caja y cilindro exactos; el vaso y la botella, su envolvente. La naranja de la foto es un poco achatada y la que rueda es redonda, porque si no se hundiría en la mesa a cada vuelta. Lo que es hondo o se sostiene recargado se rechaza en vez de fingirlo.
 - **El rodado frena con su propia ley.** Rapier no trae resistencia a rodar; se aplica un par contrario al giro (μ·m·g·r), solo mientras la cosa está apoyada.
+- **Con pelo pinta Blender.** Tarda mucho más que Bob: de 25 a 40 segundos por cuadro en `rapida` con cuatro núcleos.
 - **Una cámara y una luz para todo el video.** El encuadre cuenta todo el recorrido, no solo dónde acaba, y la exposición se mide una vez. Los cuadros donde nada se movió se copian.
 - **Bob mueve la pieza, no la malla.** Cada malla se guarda una vez y Bob la gira y la pone en su lugar, así la veta de la madera va con ella.
 - **Avisa** si algo se salió de la mesa, si no alcanzó a quedarse quieto, si se volcó algo con líquido o si algo quedó sobre la boca de una cosa hueca, que para la física es maciza.
@@ -93,7 +94,21 @@ La idea viene de ISyWorld: una tabla de materia (`FIBRAS`, como su `matter.js`) 
 
 Lo pinta Blender, también en `rapida`. Bob trae un pelo propio, pero ahí la caída se escribe a mano (`lift`, `lie`), no recibe hebras ya resueltas.
 
-Falta: que una cosa aplaste el pelo de otra y que el pelo se mueva en un video.
+### El pelo que se mueve
+
+En un video, `pelo_vivo.py` mueve las mismas varillas en el tiempo, 240 pasos por segundo. Nada de eso se anima a mano; al formato no se le agrega nada, solo entran tres cosas que en una foto no hacen falta:
+
+- **Inercia.** El mechón sigue por donde iba hasta que su rigidez lo regresa. El vaivén de uno de 5 cm sale a menos de 5 % del que da la teoría de una varilla empotrada.
+- **Aire.** Frena lo que sobresale y casi nada de lo que está adentro, porque el pelaje lleva su aire consigo. En una caída levanta el pelo largo, y el mojado menos.
+- **Roce.** El pelo contra el pelo gasta el movimiento. Es un número estimado (`ROCE`).
+
+**Quién aplasta a quién.** Para Rapier, una cosa peluda pesa lo que su silueta, pero lo duro es la piel de abajo. Entre la piel y lo que toca empuja el pelo, con la ley de van Wyk para una masa de fibras: la presión sale de cuánto del hueco es fibra. Por eso una bola peluda rebota poco, una naranja se hunde en un cojín y nadie escribe cuánto. En la foto ese hundimiento no se calcula, y poner algo quieto sobre pelo se sigue rechazando; en un video se deja caer encima. Donde hay pelo la física da 3840 pasos por segundo, porque a 2 m/s un pelaje se cruza en uno de los normales.
+
+Los mechones no chocan entre sí, solo con la piel, la mesa y las demás cosas. Por eso se reparten entre procesadores y sale lo mismo. El pelo sigue al cuerpo y no lo jala.
+
+Las hebras se escogen una vez y cada cuadro mueve las mismas, para que no parpadeen. Un solo Blender se queda abierto y recibe lo que cambió.
+
+Falta: que el gato se mueva, viento, y que el pelo se aplaste en las fotos.
 
 ### Un animal son huesos con carne, en zonas
 
