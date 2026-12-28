@@ -326,24 +326,39 @@ def objeto(name, verts, faces, mat, smooth=True, uv=None, at=None):
     return o
 
 
+def casquete(name, grados, mat):
+    """A cap of a ball around its own z."""
+    n, k = 14, 40
+    a = np.radians(np.linspace(0, grados, n + 1))[1:]
+    f = np.arange(k) * 2 * np.pi / k
+    v = [(0, 0, 1)] + [(np.sin(t) * np.cos(b), np.sin(t) * np.sin(b), np.cos(t)) for t in a for b in f]
+    caras = [(0, 1 + j, 1 + (j + 1) % k) for j in range(k)]
+    caras += [(1 + i * k + j, 1 + (i + 1) * k + j, 1 + (i + 1) * k + (j + 1) % k, 1 + i * k + (j + 1) % k) for i in range(n - 1) for j in range(k)]
+    return objeto(name, v, caras, mat)
+
+
 SUYOS = []       # every object of a thing, marked with the number of the thing
 for i, c in enumerate(P["cosas"]):
     antes = set(bpy.data.objects)
     for h in c.get("hebras", ()):
-        hebras(f"{c['id']}.{h}", M[h + "p"], M[h + "r"], M[h + "t"], pelo(None, 0.3), M[h + "c"])
-    for e in c.get("ojos", ()):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1)
-        o = bpy.context.object
+        hebras(f"{c['id']}.{h}", M[h + "p"], M[h + "r"], M[h + "t"], pelo(None, 0.3), M[h + "c"])["clave"] = h + "p"
+    for k, e in enumerate(c.get("ojos", ())):
+        if "parpado" in e:
+            o = casquete(f"{c['id']}.parpado", 56, liso([*e["parpado"], 1], 0.6))
+        else:
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1)
+            o = bpy.context.object
+            o.data.shade_smooth()
+            o.data.materials.append(ojo(lin(e["iris"])))
         o.matrix_world = Matrix(e["marco"])
-        o.data.shade_smooth()
-        o.data.materials.append(ojo(lin(e["iris"])))
+        o["ojo"] = k
     for q in c["partes"]:
         key, papel = q["clave"], q["papel"]
         if papel == "cuerpo":
             m = c["material"]
             if "pelo" in c:
                 h = c["pelo"]
-                hebras(f"{c['id']}.pelo", M[h + "p"], M[h + "r"], M[h + "t"], pelo(lin(m["tono"]), m["rugoso"]))
+                hebras(f"{c['id']}.pelo", M[h + "p"], M[h + "r"], M[h + "t"], pelo(lin(m["tono"]), m["rugoso"]))["clave"] = h + "p"
                 mat = liso(tone(lin(m["tono"]), 0.4), 0.9)
             else:
                 mat = RECETAS[m["receta"]](lin(m["tono"]) if m["tono"] else None, m["rugoso"])
@@ -360,6 +375,7 @@ for i, c in enumerate(P["cosas"]):
         else:
             mat = {"naranja": naranja, "hojas": hojas, "flama": flama}[papel](None, 0)
         o = objeto(f"{c['id']}.{papel}", M[key + "v"], M[key + "f"], mat, uv=M[key + "u"] if key + "u" in M else None, at=c["at"])
+        o["clave"] = key + "v"
         if papel == "flama":
             o.visible_shadow = False
         if key + "c" in M:
@@ -527,8 +543,13 @@ if P.get("cuadros"):
                     if o["cosa"] != i:
                         continue
                     if o.type == "CURVES":
-                        o.data.attributes["position"].data.foreach_set("vector", F[c["pelo"]].ravel())
+                        o.data.attributes["position"].data.foreach_set("vector", F[o["clave"]].ravel())
                         o.data.update_tag()
+                    elif "ojo" in o:
+                        o.matrix_world = Matrix(F[f"c{i}ojos"][o["ojo"]].tolist())
+                    elif o.get("clave") in F:       # a skin that bends
+                        o.data.vertices.foreach_set("co", F[o["clave"]].astype(np.float32).ravel())
+                        o.data.update()
                     else:
                         o.matrix_world = va @ base[o.name]
         tirar(folder / "foto.png", w, h, P["muestras"], True)

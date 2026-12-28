@@ -20,6 +20,7 @@ const arr = (o) => ("w" in o ? [o.x, o.y, o.z, o.w] : [o.x, o.y, o.z]);
 function shape(f) {
   if (f.tipo === "esfera") return RAPIER.ColliderDesc.ball(f.r);
   if (f.tipo === "caja") return RAPIER.ColliderDesc.cuboid(...f.medio);
+  if (f.tipo === "malla") return RAPIER.ColliderDesc.trimesh(new Float32Array(f.puntos.flat()), new Uint32Array(f.caras.flat()));
   if (f.tipo === "envolvente") return RAPIER.ColliderDesc.convexHull(new Float32Array(f.puntos.flat()));
   if (f.tipo === "cilindro")
     // Rapier lays its cylinders along y; here up is z.
@@ -102,7 +103,11 @@ function touching(p) {
   // A pair exists before it touches (Rapier looks a bit ahead), so what counts
   // is that the solver has a contact to hold.
   let yes = false;
-  world.contactPair(a.col, b.col, (m) => { yes ||= m.numSolverContacts() > 0; });
+  world.contactPair(a.col, b.col, (m) => {
+    yes ||= m.numSolverContacts() > 0;
+    // A mesh leaves those of its last triangles out: there, being this close is touching.
+    if (a.forma.tipo === "malla" || b.forma.tipo === "malla") for (let i = 0; i < m.numContacts(); i++) yes ||= m.contactDist(i) < 5e-4;
+  });
   return yes;
 }
 

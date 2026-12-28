@@ -1,0 +1,12 @@
+{
+ "escena": "gato que mira",
+ "lugar": "mesa_madera",
+ "luz": {"tipo": "ventana", "lado": "derecha"},
+ "camara": "producto",
+ "video": {"segundos": 4, "fps": 24},
+ "cosas": [
+  {"id": "gato", "pieza": "gato", "color": "naranja"},
+  {"id": "taza", "pieza": "taza", "color": "turquesa", "junto_a": "gato", "lado": "delante_izquierda", "separacion_cm": 9, "giro": 20},
+  {"id": "naranja", "pieza": "naranja", "junto_a": "taza", "lado": "derecha", "separacion_cm": 30, "movimiento": "cae", "desde_cm": 14, "empuje": "medio"}
+ ]
+}

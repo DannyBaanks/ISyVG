@@ -33,11 +33,21 @@ class Pose:
     giro: np.ndarray = field(default_factory=lambda: np.eye(3))
     va: np.ndarray = field(default_factory=lambda: np.zeros(3))
 
+    def gira(self, x):
+        return x @ self.giro.T
+
+    def desgira(self, x):
+        return x @ self.giro
+
     def lleva(self, x):
-        return x @ self.giro.T + self.va
+        return self.gira(x) + self.va
 
     def trae(self, x):
-        return (x - self.va) @ self.giro
+        return self.desgira(x - self.va)
+
+    def cuerpo(self):
+        """The pose of the whole thing."""
+        return self
 
 
 @dataclass
@@ -90,7 +100,7 @@ class Vivo:
         self.inv = np.linalg.inv(K + self.mu / h * (D.T @ D) + self.nu * np.eye(N) + self.masa * np.eye(N))
         self.peso = np.zeros((len(L), N, 3))
         self.peso[..., 2] = -gamma[:, None] * load
-        self.q = (abrigo.forma[:, 1:] / self.L) @ self.pose.giro.T
+        self.q = self.pose.gira(abrigo.forma[:, 1:] / self.L)
         self.z = self._tramos(self.q)
         self.u = np.zeros_like(self.q)
         self.v = np.zeros_like(self.q)      # m/s
@@ -105,7 +115,12 @@ class Vivo:
     def forma(self):
         """The locks as pelo.Pelaje.forma has them: in the body's own axes, metres from the root."""
         q = np.concatenate([np.zeros((len(self.q), 1, 3)), self.q], 1)
-        return (q * self.L) @ self.pose.giro
+        return self.pose.desgira(q * self.L)
+
+    def lleva_a(self, pose: Pose):
+        """The body went there so gently that the hair only went along."""
+        lleva = lambda x: pose.gira(self.pose.desgira(x))
+        self.q, self.z, self.u, self.v, self.pose = lleva(self.q), lleva(self.z), lleva(self.u), 0 * self.v, pose
 
     def paso(self, pose: Pose, otros=(), viento=(0.0, 0.0, 0.0)):
         """One step of HZ: the body goes to `pose` and the hair follows as it can."""
@@ -121,11 +136,11 @@ class Vivo:
         otros = [*self.suelo, *otros]
         self.pose, nueva = pose, pose.lleva(p.raiz)[:, None]
         libre = (x + dt * v - nueva) / L
-        sale = p.sale @ pose.giro.T
+        sale = pose.gira(p.sale)
 
         y = nueva + libre * L
         self.d, g = p.campo.mira(pose.trae(y))
-        plano, alto = estorbos(y, libre, p.largo, p.pila, self.d, g @ pose.giro.T, otros)
+        plano, alto = estorbos(y, libre, p.largo, p.pila, self.d, pose.gira(g), otros)
         f = self.peso + self.masa * libre
         f[:, 0] += 2 / h ** 2 * sale
         q, z, u = libre, self.z, self.u
@@ -156,19 +171,47 @@ class Vivo:
         return float(np.linalg.norm(self.v, axis=-1).max())
 
 
-def mover(abrigo: Pelaje, camino, otros, cada, cuadros):
+def mover(abrigo: Pelaje, camino, otros, cada, cuadros, amarre=None):
     """A coat along a path: (cuadros, n, NODOS + 1, 3), its locks at every `cada` steps.
 
     camino: a pose per step and if the body sleeps. otros: (Campo, camino) of
     everything else. What comes before the last `cuadros` frames is there for
-    the hair to settle and is not kept.
+    the hair to settle and is not kept. amarre: for a body that bends, what
+    turns its posture into a pose for each lock; then camino has (base, posture).
     """
-    v, out = Vivo(abrigo, camino[0][0]), []
+    en = (lambda x: x) if amarre is None else (lambda x: amarre.pose(x[1], x[0]))
+    if amarre is not None:
+        camino = [(x, suave) for (x, _), suave in zip(camino, _suave(amarre[::40], [x for x, _ in camino]))]
+    v, out, atras = Vivo(abrigo, en(camino[0][0])), [], None
     desde = len(camino) - 1 - (cuadros - 1) * cada
     for n, (pose, dormida) in enumerate(camino):
         if n < desde or not (dormida and v.quieto and all(c[n][1] for _, c in otros)):
-            toca = [e for campo, c in otros if (e := Estorbo(campo, c[n][0])).cerca(pose, abrigo.radio)]
-            v.paso(pose, toca + [mesa(0.0)] * bool(pose.va[2] > 0))     # off the table there is no table
+            if atras is not None:
+                v.lleva_a(en(atras))
+            pose, atras = en(pose), None
+            toca = [e for campo, c in otros if (e := Estorbo(campo, c[n][0])).cerca(pose.cuerpo(), abrigo.radio)]
+            v.paso(pose, toca + [mesa(0.0)] * bool(pose.cuerpo().va[2] > -1e-3))     # off the table there is no table
+        elif amarre is not None:
+            atras = pose
         if n >= desde and (n - desde) % cada == 0:
             out.append(v.forma().astype(np.float32))
     return np.stack(out)
+
+
+def _suave(amarre, camino):
+    """At which steps a part of a body moves so gently that its hair does not notice: a breath, a leg that stands.
+
+    Under a twentieth of its weight in acceleration, slower than a breeze, and
+    not tilted more than a degree since it was last left alone.
+    """
+    poses = [amarre.pose(postura, base) for base, postura in camino]
+    x, R = np.stack([p.lleva(amarre.x) for p in poses]), np.stack([p.giro for p in poses])
+    v = np.diff(x, axis=0, prepend=x[:1]) * HZ
+    a = np.diff(v, axis=0, prepend=v[:1]) * HZ
+    calma = (np.linalg.norm(a, axis=-1).max(1) < 0.5) & (np.linalg.norm(v, axis=-1).max(1) < 0.12)
+    out, desde = [], 0
+    for n, c in enumerate(calma):
+        if not c or np.einsum("nij,nij->n", R[desde], R[n]).min() < 1 + 2 * np.cos(np.radians(1.0)):
+            c, desde = False, n
+        out.append(bool(c))
+    return out

@@ -93,6 +93,14 @@ La carpeta contiene los PNG, el MP4, el GIF y `acta.json`, que registra las posi
 
 La [estabilización del pelaje](docs/escenas/DISENO.md#el-pelo-que-se-mueve) se aplica automáticamente antes de guardar los PNG. ISyVG compara cuadros vecinos para reducir el ruido de Cycles en las zonas quietas. Cuando detecta movimiento, corta la mezcla para conservar los bordes. El GIF usa un patrón de puntos fijo para que el fondo permanezca estable. La simulación y los contactos se calculan antes de estos pasos.
 
+### El gato que mira
+
+En el [gato que mira](examples/escenas/video/gato_que_mira.json) nadie anima al gato. La naranja cae y rueda, y él la nota: primero se le van los ojos, luego voltea la cabeza, las orejas buscan el golpe y la cola se mueve más mientras más le interesa. Si no pasa nada, respira, parpadea y mueve la cola despacio. En la escena solo se escribe `"pieza": "gato"`.
+
+<p align="center">
+  <a href="examples/escenas/video/gato_que_mira.json"><img src="docs/escenas/img/gato_que_mira.gif" width="480" alt="Un gato atigrado sentado sigue con la mirada una naranja que rueda hasta una taza"></a>
+</p>
+
 ### Elegir el motor
 
 | Escena | Motor |
@@ -106,7 +114,7 @@ Descarga [Bob](https://github.com/Bndrwe/bob/releases) por separado, verifica el
 
 ### Alcance
 
-El gato está disponible en fotos, sentado. El video admite pelaje en objetos como esferas y cajas. Por ahora quedan fuera del video los gatos, cuencos, platos y cuadros. Los valores de masa, fricción y rebote son estimaciones. Los líquidos permanecen en su recipiente.
+El gato se queda sentado y en su lugar. El video también admite pelaje en objetos como esferas y cajas. Por ahora quedan fuera los cuencos, platos y cuadros. Los valores de masa, fricción y rebote son estimaciones. Los líquidos permanecen en su recipiente.
 
 ### Diagnóstico
 

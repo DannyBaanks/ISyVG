@@ -136,7 +136,7 @@ def test_locks_keep_their_length_and_bunches_change_nothing(colgado):
     assert todo.shape == (3, len(a.largo), pelo.NODOS + 1, 3)
     tramo = np.linalg.norm(np.diff(todo[-1], axis=1), axis=-1) * pelo.NODOS
     assert np.allclose(tramo, a.largo[:, None], rtol=1e-4)
-    junto = np.concatenate([pelo_vivo.mover(t, camino, [], 10, 3) for t in a.trozos(150)], 1)
+    junto = np.concatenate([pelo_vivo.mover(t, camino, [], 10, 3) for _, t in a.trozos(150)], 1)
     assert np.allclose(todo, junto, atol=1e-6)
 
 

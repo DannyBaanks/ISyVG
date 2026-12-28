@@ -103,6 +103,6 @@ def test_what_a_cat_is_not():
         resolver({"cosas": [{"pieza": "gato", "material": "oro"}]})
     with pytest.raises(Rechazo, match="Nada se sostiene sobre «gato»"):
         resolver({"cosas": [{"pieza": "gato"}, {"pieza": "vela", "sobre": "gato"}]})
-    with pytest.raises(Rechazo, match="no es una cosa rígida"):
+    with pytest.raises(Rechazo, match="se mueve solo"):
         video.planificar({"cosas": [{"pieza": "gato", "movimiento": "cae"}]})
     assert len(formas.hacer("gato", 0.28)) == 1

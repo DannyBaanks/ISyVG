@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bob, cycles, fisica, pelo, pelo_vivo
+from . import animal, animal_vivo, bob, cycles, fisica, pelo, pelo_vivo
 from .cycles import CALIDAD, MotorError
 from .escena import Plano, Problema, Rechazo, _encuadrar, malla, resolver, suelta
 from .fallos import Corrida
@@ -95,6 +95,9 @@ def planificar(raw) -> Plan:
         if pieza in fisica.SIN_FISICA:
             sirven = ", ".join(p for p in PIEZAS if p not in fisica.SIN_FISICA)
             no("SIN_FISICA", f"{aqui}.pieza", f"En un video todavía no va «{pieza}», porque {fisica.SIN_FISICA[pieza]}. Van: {sirven}", pieza)
+        if pieza in animal.ANIMALES and (extra := [k for k in CAMPOS if k in c]):
+            no("SE_MUEVE_SOLO", f"{aqui}.{extra[0]}", f"«{pieza}» se mueve solo: voltea a ver lo que pasa. Quítale «{extra[0]}» y ponle movimiento a otra cosa", pieza)
+            continue
         if "movimiento" not in c:
             if extra := [k for k in CAMPOS if k in c]:
                 no("SIN_MOVIMIENTO", f"{aqui}.{extra[0]}", f"«{extra[0]}» va junto con \"movimiento\": \"cae\"", extra[0])
@@ -110,7 +113,8 @@ def planificar(raw) -> Plan:
         if pieza == "vela":
             no("SE_DERRAMA", f"{aqui}.pieza", "Una vela encendida no puede caer: la flama se pintaría de lado", "vela")
         mueve[n] = c
-    if cosas and not mueve and not mal:
+    vivos = any(isinstance(c, dict) and c.get("pieza") in animal.ANIMALES for c in cosas)
+    if cosas and not mueve and not mal and not vivos:
         no("SIN_MOVIMIENTO", "cosas", "Nada se mueve. Ponle a una cosa \"movimiento\": \"cae\" y «desde_cm»", "nada")
     try:
         plano = resolver(quieta, set(mueve))
@@ -205,32 +209,65 @@ def _pose(k):
 
 
 def mecer(plan: Plan, sale, hilos=None):
-    """How every coat moves: {id: (coat, its locks at each frame)}. Hair follows the bodies, it does not push them.
+    """How every coat moves: {id: (coat, its locks at each frame)}, or {id: animal_vivo.Vivo}. Hair follows the bodies, it does not push them.
 
     Locks only meet what is around the coat, never each other, so a coat is cut
     in bunches and each processor moves some: the result is the same.
     """
     cosas = plan.plano.cosas
-    partes = {c.id: [(p.verts, p.caras) for p in suelta(c)][:None if c.pelo else 1] for c in cosas}
-    abrigos, campos = {}, {}
-    for c in cosas:
-        if c.pelo:
-            # Grown upright around its own middle, with no table under it: the first steps bring that.
-            abrigos[c.id] = pelo.pelaje(partes[c.id], c.pelo, pelo.hondura(partes[c.id], c.pelo), semilla=cycles.semilla(c), suelo=-9.0)
-        campos[c.id] = abrigos[c.id].campo if c.pelo else pelo.Campo(partes[c.id], 0.012)
     cada = pelo_vivo.HZ // plan.fps
     pasos = [f["cosas"] for f in sale["pasos"][:(plan.cuadros - 1) * cada + 1]]
-    pasos = [pasos[0]] * round(fisica.ASIENTA * pelo_vivo.HZ) + pasos
-    camino = {k: [(_pose(f[k]), f[k]["dormida"]) for f in pasos] for k in campos}
+    asienta = round(fisica.ASIENTA * pelo_vivo.HZ)
+    camino = {c.id: [(_pose(f[c.id]), f[c.id]["dormida"]) for f in [pasos[0]] * asienta + pasos] for c in cosas}
+    partes = {c.id: [(p.verts, p.caras) for p in suelta(c)][:None if c.pelo else 1] for c in cosas}
+    hechas, campos, piezas = {}, {}, []       # piezas: (coat, its path, how it is tied to it, whose), to be moved
+    for c in cosas:
+        if c.pieza in animal.ANIMALES:
+            v, posturas = _despierta(c, plan, sale, pasos)
+            v.posturas, base = posturas[::cada], v.base
+            hechas[c.id] = v
+            paso = [((base, p), False) for p in [posturas[0]] * asienta + posturas]
+            piezas += [(t.abrigo, paso, t.amarre, c.id) for t in v.trozos]
+        elif c.pelo:
+            # Grown upright around its own middle, with no table under it: the first steps bring that.
+            a = pelo.pelaje(partes[c.id], c.pelo, pelo.hondura(partes[c.id], c.pelo), semilla=cycles.semilla(c), suelo=-9.0)
+            hechas[c.id], campos[c.id] = a, a.campo
+            piezas.append((a, camino[c.id], None, c.id))
+        campos.setdefault(c.id, None)
+        campos[c.id] = campos[c.id] or pelo.Campo(partes[c.id], 0.012)
+    pide = [(t, paso, [(campos[o], camino[o]) for o in campos if o != quien], cada, plan.cuadros, amarre and amarre[i])
+            for a, paso, amarre, quien in piezas for i, t in a.trozos(1200)]
+    de = [n for n, (a, *_) in enumerate(piezas) for _ in a.trozos(1200)]
     hilos = hilos or max(1, (os.cpu_count() or 2) // 2)
-    trozos = [(k, t) for k, a in abrigos.items() for t in a.trozos(1200)]
-    pide = [(t, camino[k], [(campos[o], camino[o]) for o in campos if o != k], cada, plan.cuadros) for k, t in trozos]
     if hilos == 1 or len(pide) == 1:
-        hechos = [pelo_vivo.mover(*p) for p in pide]
+        movidas = [pelo_vivo.mover(*p) for p in pide]
     else:
         with ProcessPoolExecutor(min(hilos, len(pide)), initializer=cycles.amable) as ex:
-            hechos = list(ex.map(pelo_vivo.mover, *zip(*pide)))
-    return {k: (a, np.concatenate([h for (q, _), h in zip(trozos, hechos) if q == k], 1)) for k, a in abrigos.items()}
+            movidas = list(ex.map(pelo_vivo.mover, *zip(*pide)))
+    formas = [np.concatenate([m for k, m in zip(de, movidas) if k == n], 1) for n in range(len(piezas))]
+    for (a, _, amarre, quien), f in zip(piezas, formas):
+        if amarre is None:
+            hechas[quien] = a, f
+        else:
+            next(t for t in hechas[quien].trozos if t.abrigo is a).formas = f
+    return hechas
+
+
+def _despierta(c, plan, sale, pasos):
+    """An animal and what it does at each step, from what the physics says happens around it."""
+    centro = _pose(pasos[0][c.id])
+    base = pelo_vivo.Pose(centro.giro, centro.lleva(np.array([0, 0, -c.alto / 2])))
+    # Steps of the first instant count as still: things held in the air have not moved yet.
+    otros = [{k: (np.array(o["p"]), np.array(o["v"])) for k, o in f.items() if k != c.id} for f in pasos]
+    libres = {b["id"] for b in plan.cuerpos if not b["fijo"]}
+    ruidos = []
+    for t in sale["toques"]:
+        quien = next((k for k in t["entre"] if k in libres), None)
+        n = min(round(t["t"] * pelo_vivo.HZ), len(pasos) - 1)
+        if quien and t["rapidez"] > 0.1:
+            ruidos.append((t["t"], pasos[n][quien]["p"], min(1.0, t["rapidez"] / 1.5)))
+    posturas = animal_vivo.vivir(c.alto, base, otros, ruidos, cycles.semilla(c))
+    return animal_vivo.Vivo(c, base, cycles.semilla(c)), posturas
 
 
 def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600, pelajes=None):
@@ -287,7 +324,7 @@ def _acta(raw, info: InformeVideo):
     return {
         "escena": raw, "video": {"segundos": plan.segundos, "fps": plan.fps, "cuadros": plan.cuadros},
         "fisica": {"motor": f["motor"], "pasos_por_segundo": f["pasos_por_segundo"], "gravedad": fisica.G, "materia": "estimada, no medida",
-                   "cuerpos": [{k: v for k, v in c.items() if k != "forma"} | {"forma": c["forma"]["tipo"], "masa_kg": f["masas_kg"][c["id"]]} for c in plan.cuerpos],
+                   "cuerpos": [{k: v for k, v in c.items() if k != "forma"} | {"forma": c["forma"]["tipo"], "masa_kg": f["masas_kg"].get(c["id"])} for c in plan.cuerpos],
                    "energia": f["energia"]},
         "toques": f["toques"], "cuadros": f["cuadros"], "pintura": info.pintura,
         "avisos": [p.dict() for p in info.avisos], "sha256": info.archivos,
