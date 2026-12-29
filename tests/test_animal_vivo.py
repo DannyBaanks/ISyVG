@@ -174,6 +174,10 @@ def test_its_coat_goes_with_it():
     cerca = min(np.linalg.norm(pieles[1] - raices[i], axis=1).min() for i in np.flatnonzero(raices[:, 2] > 0.125)[:20])
     assert cerca < 0.002                      # the hair of the head is on the head
     assert all(np.isfinite(h.puntos).all() for h in hebras)
+    # From closer the same coat gets more and thinner strands, up to its cap.
+    menos, grueso = len(vivo.capas[0][0].raiz), vivo.capas[0][0].grueso
+    vivo.peinar(0.0004, colores, 60_000)
+    assert menos < len(vivo.capas[0][0].raiz) <= 63_000 and vivo.capas[0][0].grueso < grueso
 
 
 @rapier
@@ -181,6 +185,7 @@ def test_its_coat_goes_with_it():
 def test_blender_paints_a_cat_that_moves(tmp_path, monkeypatch):
     from PIL import Image
     monkeypatch.setattr(cycles, "CALIDAD", {"rapida": ((160, 100), 8)})
+    monkeypatch.setattr(cycles, "CUADRO", {"rapida": (8, 300_000)})
     r = video.video({"video": {"segundos": 0.5, "fps": 12}, "cosas": [GATO | {"pelo": "largo"}]}, tmp_path)
     a, b = (np.asarray(Image.open(tmp_path / f"cuadro_{n:03d}.png"), float) for n in (0, 5))
     assert r.pintura["motor"] == "blender" and 0.05 < abs(a - b).mean() < 20

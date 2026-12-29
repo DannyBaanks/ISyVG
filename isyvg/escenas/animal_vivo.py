@@ -301,13 +301,13 @@ class Vivo:
     def igual(self, n, m):
         return self.posturas[n].igual(self.posturas[m]) and all(abs(t.formas[n] - t.formas[m]).max() < 5e-5 for t in self.trozos)
 
-    def peinar(self, pixel, colores):
+    def peinar(self, pixel, colores, tope=300_000):
         """Choose strands and paint them, once for the whole video."""
         base, marca, claro = colores
         k = self.k
         self.capas, self.suelos = [], []
         for t in self.trozos:
-            p = pelo.peinar(t.abrigo, pixel * 1.25, 300_000, self.semilla + 1, cubre=5.0)
+            p = pelo.peinar(t.abrigo, pixel * 1.25, tope, self.semilla + 1, cubre=5.0)
             p.tinte = animal.pinta(t.animal, p.raiz / k, base, marca, claro)
             self.capas.append((p, amarrar(t.animal, p.raiz, k)))
             for v, c in t.pieles:

@@ -29,6 +29,9 @@ from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
 
 DENTRO = Path(__file__).with_name("cycles_dentro.py")
 CALIDAD = {"rapida": ((640, 400), 48), "normal": ((960, 600), 128), "fina": ((1600, 1000), 384)}
+# Samples for a frame with hair. A video needs fewer than a photo: each frame is
+# also cleaned with its neighbours. The strands a coat may have grow with the frame.
+CUADRO = {"rapida": (48, 300_000), "normal": (64, 450_000), "fina": (32, 450_000)}
 
 
 class MotorError(RuntimeError):
@@ -240,13 +243,13 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
     planos: the scene at each frame, all with the same camera. pelajes: what
     video.mecer returns. `limite`: seconds for one frame.
     """
-    size, samples = CALIDAD[calidad]
+    size, (samples, tope) = CALIDAD[calidad][0], CUADRO[calidad]
     fin = planos[-1]
     peinados, radio, campos = {}, {}, {}
     for c in fin.cosas:
         campos[c.id] = None
         if c.pieza in animal.ANIMALES:
-            pelajes[c.id].peinar(pixel_en(fin, c, size), _colores(c))
+            pelajes[c.id].peinar(pixel_en(fin, c, size), _colores(c), tope)
             radio[c.id] = c.alto + c.pelo.largo
         elif c.pelo:
             a = pelajes[c.id][0]

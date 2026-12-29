@@ -134,6 +134,8 @@ En un video, `animal_vivo.py` le da al gato motivos para moverse, no una animaci
 
 El pelo es el de `pelo_vivo.py`, con una postura por mechón en lugar de una para todo el cuerpo. Donde el cuerpo se mueve tan suave que el pelo no lo notaría, como en una respiración, el mechón solo acompaña. La cola lleva su propia piel, porque en reposo toca las patas y tiene que separarse de ellas.
 
+El tamaño del cuadro decide el grosor de las hebras: mientras más pixeles, más delgadas y más. Hay un tope por abrigo (`CUADRO`, en `cycles.py`) para que el tiempo no se dispare. Un cuadro de video lleva menos muestras que una foto, porque además se limpia con sus vecinos.
+
 Para la física el gato es un cuerpo fijo con su forma: las cosas chocan con él y él no se mueve de su lugar. La cola choca como si estuviera quieta. Las velocidades y los ángulos se ajustaron a ojo, no se midieron en un gato.
 
 Falta: que camine, que cambie de pose y que toque las cosas.

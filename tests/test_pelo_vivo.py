@@ -205,6 +205,7 @@ def test_mecer_gives_one_shape_per_frame():
 def test_blender_paints_the_coat_where_it_went(tmp_path, monkeypatch):
     from PIL import Image
     monkeypatch.setattr(cycles, "CALIDAD", {"rapida": ((160, 100), 8)})
+    monkeypatch.setattr(cycles, "CUADRO", {"rapida": (8, 300_000)})
     escena = {"video": {"segundos": 0.5, "fps": 12}, "cosas": [BOLA | {"color": "rojo", "movimiento": "cae", "desde_cm": 12}]}
     r = video.video(escena, tmp_path)
     assert r.pintura["motor"] == "blender" and len(list(tmp_path.glob("cuadro_*.png"))) == 6

@@ -97,6 +97,8 @@ La [estabilización del pelaje](docs/escenas/DISENO.md#el-pelo-que-se-mueve) se 
 
 En el [gato que mira](examples/escenas/video/gato_que_mira.json) nadie anima al gato. La naranja cae y rueda, y él la nota: primero se le van los ojos, luego voltea la cabeza, las orejas buscan el golpe y la cola se mueve más mientras más le interesa. Si no pasa nada, respira, parpadea y mueve la cola despacio. En la escena solo se escribe `"pieza": "gato"`.
 
+Sin indicar calidad, el video sale en 640 × 400 para revisar rápido el movimiento. Para la versión final usa `--calidad fina`: 1600 × 1000, con hebras más delgadas. Tarda varias veces más.
+
 <p align="center">
   <a href="examples/escenas/video/gato_que_mira.json"><img src="docs/escenas/img/gato_que_mira.gif" width="480" alt="Un gato atigrado sentado sigue con la mirada una naranja que rueda hasta una taza"></a>
 </p>
