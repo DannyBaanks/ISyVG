@@ -136,7 +136,7 @@ def test_locks_keep_their_length_and_bunches_change_nothing(colgado):
     assert todo.shape == (3, len(a.largo), pelo.NODOS + 1, 3)
     tramo = np.linalg.norm(np.diff(todo[-1], axis=1), axis=-1) * pelo.NODOS
     assert np.allclose(tramo, a.largo[:, None], rtol=1e-4)
-    junto = np.concatenate([pelo_vivo.mover(t, camino, [], 10, 3) for t in a.trozos(150)], 1)
+    junto = np.concatenate([pelo_vivo.mover(t, camino, [], 10, 3) for _, t in a.trozos(150)], 1)
     assert np.allclose(todo, junto, atol=1e-6)
 
 
@@ -205,6 +205,7 @@ def test_mecer_gives_one_shape_per_frame():
 def test_blender_paints_the_coat_where_it_went(tmp_path, monkeypatch):
     from PIL import Image
     monkeypatch.setattr(cycles, "CALIDAD", {"rapida": ((160, 100), 8)})
+    monkeypatch.setattr(cycles, "CUADRO", {"rapida": (8, 300_000)})
     escena = {"video": {"segundos": 0.5, "fps": 12}, "cosas": [BOLA | {"color": "rojo", "movimiento": "cae", "desde_cm": 12}]}
     r = video.video(escena, tmp_path)
     assert r.pintura["motor"] == "blender" and len(list(tmp_path.glob("cuadro_*.png"))) == 6

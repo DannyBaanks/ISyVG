@@ -110,7 +110,7 @@ Las hebras se escogen una vez y cada cuadro mueve las mismas. Un solo Blender se
 
 Con la cámara fija, el muestreo de Cycles puede hacer que el pelo centellee aunque apenas se mueva. Antes de guardar los PNG, ISyVG compara cada píxel con los de hasta cuatro cuadros anteriores y cuatro posteriores en la misma posición. Si cambia mucho el color del píxel o de su entorno, corta la mezcla en ese punto para conservar el contorno en movimiento. Los cuadros repetidos se copian tal cual. El GIF usa un tramado Bayer fijo para que los cambios de color de un objeto no se propaguen al fondo. La posición de los cuerpos y las hebras se calcula antes de estos pasos.
 
-Falta: que el gato se mueva, viento, y que el pelo se aplaste en las fotos.
+Falta: viento, y que el pelo se aplaste en las fotos.
 
 ### Un animal son huesos con carne, en zonas
 
@@ -122,7 +122,23 @@ Falta: que el gato se mueva, viento, y que el pelo se aplaste en las fotos.
 - **Los bigotes** son la misma varilla que cualquier pelo, solo más gruesa.
 - Con `camara: detalle` y `foco` en un animal, el encuadre es su cara.
 
-La pose sentada, la altura y la mezcla de naranja con crema vienen de los gatos de ISyWorld (`salas/gatos.js`, `vida/cuerpo.js`). Solo hay esa pose, y un gato no entra en los videos.
+La pose sentada, la altura y la mezcla de naranja con crema vienen de los gatos de ISyWorld (`salas/gatos.js`, `vida/cuerpo.js`). Solo hay esa pose.
+
+### Un animal que se mueve
+
+En un video, `animal_vivo.py` le da al gato motivos para moverse, no una animación. Tiene tres capas:
+
+1. **Articulaciones.** Cada una es un punto y cuánto gira con ella cada lugar de la piel: cuello, cabeza, orejas y siete en la cola. La piel, las raíces del pelo, los bigotes y los ojos leen lo mismo. Un lugar a media articulación gira la mitad, así el cuello se tuerce sin adelgazarse.
+2. **Músculos.** Un resorte amortiguado lleva cada articulación a donde debe estar. Por eso arranca, llega y se detiene, y nada brinca.
+3. **Atención.** Lo que se mueve llama la vista y lo que choca hace ruido. Los ojos van primero, la cabeza los sigue y los devuelve a su centro, las orejas voltean al ruido y la cola barre más ancho y más rápido con el interés. Todo sale de lo que la física dice que pasó. Si no pasa nada, respira, parpadea y mira alrededor.
+
+El pelo es el de `pelo_vivo.py`, con una postura por mechón en lugar de una para todo el cuerpo. Donde el cuerpo se mueve tan suave que el pelo no lo notaría, como en una respiración, el mechón solo acompaña. La cola lleva su propia piel, porque en reposo toca las patas y tiene que separarse de ellas.
+
+El tamaño del cuadro decide el grosor de las hebras: mientras más pixeles, más delgadas y más. Hay un tope por abrigo (`CUADRO`, en `cycles.py`) para que el tiempo no se dispare. Un cuadro de video lleva menos muestras que una foto, porque además se limpia con sus vecinos.
+
+Para la física el gato es un cuerpo fijo con su forma: las cosas chocan con él y él no se mueve de su lugar. La cola choca como si estuviera quieta. Las velocidades y los ángulos se ajustaron a ojo, no se midieron en un gato.
+
+Falta: que camine, que cambie de pose y que toque las cosas.
 
 ## 5. El corpus que crece solo
 

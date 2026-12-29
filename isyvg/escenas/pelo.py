@@ -296,10 +296,14 @@ class Pelaje:
         """How far it can reach from the middle of the body."""
         return float((np.linalg.norm(self.raiz, axis=1) + self.largo).max())
 
+    def solo(self, i):
+        """The locks i of it."""
+        return replace(self, **{k: getattr(self, k)[i] for k in ("raiz", "normal", "largo", "forma", "sale", "pila")})
+
     def trozos(self, n):
-        """The same coat in bunches of about n locks, in order. Only to move them: they cannot be drawn."""
+        """The same coat in bunches of about n locks, in order: (which, coat). Only to move them: they cannot be drawn."""
         for i in np.array_split(np.arange(len(self.largo)), max(1, round(len(self.largo) / n))):
-            yield replace(self, pieles=[], reglas=None, **{k: getattr(self, k)[i] for k in ("raiz", "normal", "largo", "forma", "sale", "pila")})
+            yield i, replace(self.solo(i), pieles=[], reglas=None)
 
 
 def _ondas(x, escala, rng, n=7):
@@ -431,10 +435,10 @@ class Peinado:
     radio: np.ndarray
     tono: np.ndarray
 
-    def hebras(self, forma=None, giro=None, va=None, toca=()) -> Hebras:
+    def hebras(self, forma=None, giro=None, va=None, toca=(), pose=None) -> Hebras:
         """The strands for the shape its locks have now, on a body turned and moved.
 
-        toca: what the hair rests on, x -> (distance, way out).
+        pose: instead of giro and va, one for each strand. toca: what the hair rests on, x -> (distance, way out).
         """
         p, near, s = self.abrigo, self.near, np.linspace(0, 1, NODOS + 1)
         forma = p.forma if forma is None else forma
@@ -453,6 +457,8 @@ class Peinado:
         pts[:, 0] = self.raiz - self.normal * 0.0003
         if giro is not None:
             pts = pts @ giro.T + va
+        if pose is not None:
+            pts = pose.lleva(pts)
         for o in toca:
             d, g = o(pts)
             pts += np.maximum(self.grueso - d, 0)[..., None] * g

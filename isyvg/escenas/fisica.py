@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import formas, pelo
+from . import animal, formas, pelo
 from .cycles import MotorError
 
 AQUI = Path(__file__).with_name("motor")
@@ -50,12 +50,16 @@ HUECAS = tuple(LLENO)
 
 # What stands on nothing analytic yet. A solid shape in its place would lie:
 # an orange would rest on an invisible lid instead of going in.
-SIN_FISICA = {"gato": "no es una cosa rígida y todavía no sabe moverse", "cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
+SIN_FISICA = {"cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
 
 
 def _forma(cosa):
     """The same thing the picture draws, as a shape the physics can hold."""
     h = cosa.alto
+    if cosa.pieza in animal.ANIMALES:      # it stays where it sits: things bump into it, it is not pushed
+        body = formas.hacer(cosa.pieza, h)[0]
+        caras = np.concatenate([body.caras[:, [0, 1, 2]], body.caras[:, [0, 2, 3]]])
+        return {"tipo": "malla", "puntos": (body.verts - np.array([0, 0, h / 2])).round(5).tolist(), "caras": caras.tolist()}, h / 2
     if cosa.pieza in ("naranja", "esfera"):
         return {"tipo": "esfera", "r": h / 2}, h / 2
     if cosa.pieza == "libro":
@@ -71,7 +75,7 @@ def _forma(cosa):
 
 def _blando(cosa, forma):
     """What the coat leaves hard, and how the hair over it gives. None without hair."""
-    if not cosa.pelo:
+    if not cosa.pelo or cosa.pieza in animal.ANIMALES:
         return None
     f, body = cosa.pelo, formas.hacer(cosa.pieza, cosa.alto, True)[0]
     verts = body.verts - np.array([0, 0, cosa.alto / 2])
@@ -99,7 +103,7 @@ def cuerpo(cosa, sube=0.0, v=(0.0, 0.0, 0.0)):
     x, y, z = cosa.at
     blando = _blando(cosa, forma)
     # malla() turns by +giro with row vectors, which is a turn of +giro around z.
-    return {"id": cosa.id, "forma": forma, "radio": r, "densidad": densidad, "rozamiento": roza, "restitucion": rebota,
+    return {"id": cosa.id, "forma": forma, "fijo": cosa.pieza in animal.ANIMALES, "radio": r, "densidad": densidad, "rozamiento": roza, "restitucion": rebota,
             "blando": blando,
             "rodar": 0 if blando or cosa.pieza in ("libro", "caja") else RUEDA.get(cosa.pieza, RUEDA_OTRA),
             "p": [x, y, z + cosa.alto / 2 + sube], "q": [0.0, 0.0, sin(cosa.giro / 2), cos(cosa.giro / 2)], "v": list(v), "suelta": sube > 0 or any(v)}
@@ -151,7 +155,12 @@ def simular(cuerpos, lugar, cuadros, fps, limite=120):
     except subprocess.TimeoutExpired:
         raise MotorError("TARDO_DEMASIADO", f"La física pasó de {limite} s. Usa menos cosas o menos segundos") from None
     try:
-        return json.loads(p.stdout) | {"pasos_por_segundo": hz}
+        sale = json.loads(p.stdout)
     except ValueError:
         tail = " | ".join(x for x in p.stderr.decode("utf-8", "replace").splitlines() if x.strip())[-800:]
         raise MotorError("RAPIER_FALLO", f"salida {p.returncode}: {tail}") from None
+    # What sits there on its own has a place in every frame as well.
+    quietos = {c["id"]: {"p": c["p"], "q": c["q"], "v": [0.0] * 3, "w": [0.0] * 3, "dormida": True} for c in cuerpos if c["fijo"]}
+    for f in sale["cuadros"]:
+        f["cosas"] |= quietos
+    return sale | {"pasos_por_segundo": hz}

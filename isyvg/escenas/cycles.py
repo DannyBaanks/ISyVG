@@ -29,6 +29,9 @@ from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
 
 DENTRO = Path(__file__).with_name("cycles_dentro.py")
 CALIDAD = {"rapida": ((640, 400), 48), "normal": ((960, 600), 128), "fina": ((1600, 1000), 384)}
+# Samples for a frame with hair. A video needs fewer than a photo: each frame is
+# also cleaned with its neighbours. The strands a coat may have grow with the frame.
+CUADRO = {"rapida": (48, 300_000), "normal": (64, 450_000), "fina": (32, 450_000)}
 
 
 class MotorError(RuntimeError):
@@ -124,10 +127,22 @@ def _a_la_piel(abrigo, v):
     return v
 
 
+def _colores(cosa):
+    """The coat it asked for, its dark marks and its pale parts."""
+    base = animal.lineal(cosa.color or COLORES[MATERIALES["pelaje"]["color"]])
+    return base, base * (0.27, 0.19, 0.14), 0.35 * base + 0.65 * animal.lineal("#efe4d0")
+
+
+def _animado(vivo, n, toca):
+    """The same as animar(), for frame n of a video."""
+    pieles, hebras, ojos, parpados = vivo.cuadro(n, toca)
+    lista = [{"marco": m.tolist(), "iris": "#9a9a46"} for m in ojos] + [{"marco": m.tolist(), "parpado": vivo.parpado.tolist()} for m in parpados]
+    return [Parte(v, f, "piel", color=k) for v, (_, f, k, _) in zip(pieles, vivo.suelos)], hebras, {"ojos": lista}
+
+
 def animar(cosa, pixel):
     """An animal in its place: skins, strands (coat and whiskers) and eyes."""
-    base = animal.lineal(cosa.color or COLORES[MATERIALES["pelaje"]["color"]])
-    pieles, abrigo, bigotes, ojos = animal.vestir(cosa.pieza, cosa.alto, cosa.pelo, (base, base * (0.27, 0.19, 0.14), 0.35 * base + 0.65 * animal.lineal("#efe4d0")), pixel, semilla(cosa))
+    pieles, abrigo, bigotes, ojos = animal.vestir(cosa.pieza, cosa.alto, cosa.pelo, _colores(cosa), pixel, semilla(cosa))
     c, s = np.cos(cosa.giro), np.sin(cosa.giro)
     gira, at = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]), np.array(cosa.at)
     for h in (abrigo, bigotes):
@@ -147,7 +162,7 @@ def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, **mas):
         parts = []
         partes, vivo = malla(c, True), {}
         if c.pieza in animal.ANIMALES:
-            partes, h, vivo = animar(c, pixel_en(plano, c, size))
+            partes, h, vivo = vestidas[c.id] if vestidas else animar(c, pixel_en(plano, c, size))
             for n, x in enumerate(h):
                 mallas |= {f"c{i}h{n}{k}": v for k, v in (("p", x.puntos), ("r", x.radio), ("t", x.tono), ("c", x.tinte))}
             vivo["hebras"] = [f"c{i}h{n}" for n in range(len(h))]
@@ -228,24 +243,34 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
     planos: the scene at each frame, all with the same camera. pelajes: what
     video.mecer returns. `limite`: seconds for one frame.
     """
-    size, samples = CALIDAD[calidad]
+    size, (samples, tope) = CALIDAD[calidad][0], CUADRO[calidad]
     fin = planos[-1]
-    peinados = {c.id: pelo.peinar(pelajes[c.id][0], pixel_en(fin, c, size), semilla=semilla(c) + 1) for c in fin.cosas if c.pelo}
+    peinados, radio, campos = {}, {}, {}
+    for c in fin.cosas:
+        campos[c.id] = None
+        if c.pieza in animal.ANIMALES:
+            pelajes[c.id].peinar(pixel_en(fin, c, size), _colores(c), tope)
+            radio[c.id] = c.alto + c.pelo.largo
+        elif c.pelo:
+            a = pelajes[c.id][0]
+            peinados[c.id], radio[c.id], campos[c.id] = pelo.peinar(a, pixel_en(fin, c, size), semilla=semilla(c) + 1), a.radio, a.campo
+        campos[c.id] = campos[c.id] or pelo.Campo([(p.verts, p.caras) for p in suelta(c)[:1]], 0.012)
 
-    radio = {k: a.radio for k, (a, _) in pelajes.items()}
-    campos = {c.id: pelajes[c.id][0].campo if c.pelo else pelo.Campo([(p.verts, p.caras) for p in suelta(c)[:1]], 0.012) for c in fin.cosas}
+    def toca(c, cosas):
+        # Strands stay out of the table and of what presses on them.
+        suya = pelo_vivo.Pose(*c.pose)
+        out = [e for o in cosas if o is not c and (e := pelo_vivo.Estorbo(campos[o.id], pelo_vivo.Pose(*o.pose))).cerca(suya, radio[c.id])]
+        return out + [pelo_vivo.mesa(0.0)] * bool(c.pose[1][2] > 0)
 
     def cabello(n, c, cosas):
-        # Each frame the same strands, out of the table and of what presses on them.
-        suya = pelo_vivo.Pose(*c.pose)
-        toca = [e for o in cosas if o is not c and (e := pelo_vivo.Estorbo(campos[o.id], pelo_vivo.Pose(*o.pose))).cerca(suya, radio[c.id])]
-        if c.pose[1][2] > 0:
-            toca.append(pelo_vivo.mesa(0.0))
-        return peinados[c.id].hebras(pelajes[c.id][1][n], *c.pose, toca)
+        """Each frame the same strands, somewhere else."""
+        return peinados[c.id].hebras(pelajes[c.id][1][n], *c.pose, toca(c, cosas))
 
     vestidas = {}
     for c in fin.cosas:
-        if c.pelo:
+        if c.pieza in animal.ANIMALES:
+            vestidas[c.id] = _animado(pelajes[c.id], -1, toca(c, fin.cosas))
+        elif c.pelo:
             partes = suelta(c, True)
             for p in partes:
                 p.verts = _a_la_piel(pelajes[c.id][0], p.verts) @ c.pose[0].T + c.pose[1]
@@ -287,8 +312,12 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
                         m[:3, :3] = c.pose[0] @ o.pose[0].T
                         m[:3, 3] = c.pose[1] - m[:3, :3] @ o.pose[1]
                         va[f"c{i}"] = m
-                        if c.pelo:
-                            va[f"c{i}h"] = cabello(n, c, plano.cosas).puntos
+                        if c.pieza in animal.ANIMALES:
+                            partes, hebras, vivo = _animado(pelajes[c.id], n, toca(c, plano.cosas))
+                            va |= {f"c{i}p{j}v": p.verts - np.array(c.at) for j, p in enumerate(partes)} | {f"c{i}h{j}p": h.puntos for j, h in enumerate(hebras)}
+                            va[f"c{i}ojos"] = np.array([e["marco"] for e in vivo["ojos"]])
+                        elif c.pelo:
+                            va[f"c{i}hp"] = cabello(n, c, plano.cosas).puntos
                     np.savez(tmp / "cuadro.npz", **va)
                     with suppress(BrokenPipeError):      # if it is gone, espera() says why
                         proc.stdin.write("cuadro\n")
@@ -315,14 +344,14 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
         return listos, json.loads((tmp / "dentro.json").read_text()) | {
-            "motor": "blender", "tamano": size, "muestras": samples, "mechones": {k: len(a.largo) for k, (a, _) in pelajes.items()}}
+            "motor": "blender", "tamano": size, "muestras": samples, "mechones": {k: len(a[0].largo) if isinstance(a, tuple) else a.mechones for k, a in pelajes.items()}}
 
 
 def _igual(planos, pelajes, ultimo, n):
     """Compare to the last render so small steps can add up to visible motion."""
     return (all(abs(a.pose[1] - b.pose[1]).max() < 5e-5 and abs(a.pose[0] - b.pose[0]).max() * b.alto < 5e-5
                 for a, b in zip(planos[ultimo].cosas, planos[n].cosas))
-            and all(abs(f[n] - f[ultimo]).max() < 5e-5 for _, f in pelajes.values()))
+            and all(abs(a[1][n] - a[1][ultimo]).max() < 5e-5 if isinstance(a, tuple) else a.igual(n, ultimo) for a in pelajes.values()))
 
 
 def _continuidad(a, b):

@@ -92,6 +92,7 @@ def palabras():
             "", "VIDEO: python3 -m isyvg.escenas video escena.json -o carpeta (con --sin-pintar solo simula, para ver qué va a pasar)",
             "  La misma escena más \"video\": {\"segundos\": 3, \"fps\": 24} (fps " + ", ".join(map(str, fisica.FPS)) + ") y, en lo que cae,",
             "  \"movimiento\": \"cae\", \"desde_cm\": 25 y \"empuje\": " + ", ".join(fisica.EMPUJES) + ". Empuja hacia la cosa de junto_a",
+            "  Un gato no lleva movimiento: está vivo. Voltea a ver lo que cae o rueda, mueve orejas y cola, respira y parpadea, sentado en su lugar",
             "  Con «pelaje» el pelo se mueve y se aplasta solo, y algo puede caer «sobre» una cosa peluda. Lo pinta Blender y tarda bastante más",
             "  Los demás también tienen peso: se mueven si algo los golpea. No van " + ", ".join(fisica.SIN_FISICA) + ", y lo que cae va vacío",
             "", PLUMA]

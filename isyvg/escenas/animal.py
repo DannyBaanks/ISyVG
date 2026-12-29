@@ -15,7 +15,7 @@ cats of ISyWorld (salas/gatos.js, vida/cuerpo.js).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 import numpy as np
@@ -50,7 +50,7 @@ ZONAS_GATO = {
     "puente": Zona(0.13, 74, 0.5), "hocico": Zona(0.13, 64, 0.4, claro=1.0), "menton": Zona(0.18, 60, 0.5, claro=1.0), "oreja": Zona(0.15, 74, 0.5),
     "cuello": Zona(0.85, 63, 0.75), "pecho": Zona(1.35, 58, 0.95, claro=0.9), "lomo": Zona(0.66, 73, 0.6), "costado": Zona(0.7, 71, 0.6),
     "panza": Zona(1.3, 62, 0.8, claro=0.6), "anca": Zona(0.68, 71, 0.6), "muslo": Zona(0.64, 70, 0.6), "brazo": Zona(0.45, 70, 0.6), "pata": Zona(0.2, 68, 0.5, claro=0.8),
-    "cola": Zona(1.15, 64, 0.7),
+    "cola": Zona(1.0, 75, 0.55),
 }
 OJO = {"centro": (1.92, -6.0, 25.6), "radio": 1.16, "mira": (0.27, -1.0, 0.03), "ancho": 1.07, "alto": 0.86, "gira": 14, "ve": (0.24, -1.0, 0.03)}
 
@@ -84,7 +84,8 @@ def gato_sentado():
         H("puente", (0, -5.9, 25.9), (0, -8.1, 24.7), 1.15, 0.78, 0.45),
         H("menton", (0, -6.9, 22.65), (0, -7.5, 22.5), 0.95, 0.8, 0.35),
         H("nariz", (0, -8.6, 24.62), (0, -9.05, 24.22), 0.5, 0.33, 0.1, (1.5, 1, 1)),
-        *(H("cola", p, q, 1.55 - 0.05 * i, 1.5 - 0.05 * i, 0.8) for i, (p, q) in enumerate(zip(cola, cola[1:]))),
+        # Its bones barely melt into each other: they are one round thing, not a row of beads.
+        *(H("cola", p, q, 1.55 - 0.07 * i, 1.48 - 0.07 * i, 0.15 if i else 0.8) for i, (p, q) in enumerate(zip(cola, cola[1:]))),
     ]
 
 
@@ -378,7 +379,25 @@ def envoltura(nombre, fino):
 @lru_cache(2)
 def _cuerpo(nombre):
     """Skin meshes and distances, in cm: the body coarse, the head fine."""
+    return _mallas(ANIMALES[nombre]())
+
+
+@lru_cache(4)
+def trozo(nombre, cual):
+    """The same animal in two pieces, for when it moves: "cola" and "sin_cola". (animal, skins, distances) in cm."""
     a = ANIMALES[nombre]()
+    if cual == "sin_cola":
+        a, cuerpo, cabeza, campo = _mallas(replace(a, huesos=[h for h in a.huesos if h.zona != "cola"]))
+        return a, [cuerpo, cabeza], campo
+    cola = [h for h in a.huesos if h.zona == "cola"]
+    p = np.array([x for h in cola for x in (h.a, h.b)])
+    a = replace(a, huesos=cola, oidos=False, ojos=False, caja=(tuple(p.min(0) - 1.8), tuple(p.max(0) + 1.8)))
+    lo, hi = np.array(a.caja[0]) - 4.0, np.array(a.caja[1]) + 4.0
+    v, c, g = piel_malla(a.piel, lo, hi, 0.2)
+    return a, [(v, c)], (g, lo, 0.2)
+
+
+def _mallas(a):
     lo, hi = np.array(a.caja[0]), np.array(a.caja[1])
     paso = 0.25
     aire = 5.0
