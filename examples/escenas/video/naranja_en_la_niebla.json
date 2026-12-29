@@ -1,0 +1,11 @@
+{
+  "escena": "naranja en la niebla",
+  "video": {"segundos": 3, "fps": 24},
+  "lugar": "estudio_oscuro",
+  "luz": "estudio",
+  "niebla": "baja",
+  "cosas": [
+    {"pieza": "taza", "color": "turquesa"},
+    {"pieza": "naranja", "junto_a": "taza", "separacion_cm": 9, "movimiento": "cae", "desde_cm": 18, "empuje": "suave"}
+  ]
+}

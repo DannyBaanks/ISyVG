@@ -1,0 +1,8 @@
+{
+  "escena": "vapor",
+  "lugar": "estudio_oscuro",
+  "luz": "estudio",
+  "cosas": [
+    {"pieza": "taza", "color": "turquesa", "contenido": "cafe", "caliente": true}
+  ]
+}

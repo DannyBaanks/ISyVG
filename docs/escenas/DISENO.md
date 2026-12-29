@@ -140,6 +140,20 @@ Para la física el gato es un cuerpo fijo con su forma: las cosas chocan con él
 
 Falta: que camine, que cambie de pose y que toque las cosas.
 
+### El aire es uno solo
+
+`aire.py` resuelve el aire de toda la escena y `nubes.py` le dice dónde está el calor y qué estorba. Vapor, humo y niebla son el mismo formato, `Humo`, con otros números: qué tan caliente sale, cuánta luz tapa un gramo y si es agua.
+
+1. **El movimiento** vive en una malla de 3 a 7 mm. El calor empuja hacia arriba y el frío hacia abajo, el aire no se amontona, tiene la viscosidad del aire y no entra en las cosas. Cada fuente da vatios: una taza servida unos 3, una mecha recién apagada 1.6, una flama 32. La velocidad de la columna sale de ahí.
+2. **Lo que se ve** vive en trazadores, cientos de miles por segundo, que el aire arrastra. El humo casi no se difunde solo, y por eso sus láminas quedan delgadas mientras el aire las dobla.
+3. **El vapor** no trae un tiempo de vida. Se compara el agua que hay en cada mezcla con la que ese aire puede guardar: donde sobra hay gotas, y donde falta desaparecen.
+
+En un video, lo que se mueve empuja el aire con su velocidad. La niebla baja está encerrada en una caja más grande que el encuadre, y se desvanece antes de llegar a la orilla. Blender recibe la nube como una lista de números y arma el volumen con sus propios nodos, sin instalar nada más.
+
+La luz también cambia: atravesar una nube cuesta mucho más, así que un cuadro lleva menos muestras (`CON_NUBES`). Los cuadros vecinos no se mezclan, porque en la niebla que avanza dejarían fantasmas.
+
+Lo que no hace: el calor que cruza la columna sale hasta 25 % arriba del que se dio, porque la malla es gruesa. La niebla ligera y la densa son parejas y no se mueven. La vela encendida no se apaga a medio video, el vapor no moja y la cola y la cabeza del gato no empujan el aire. La opacidad y los vatios son estimaciones, no medidas.
+
 ## 5. El corpus que crece solo
 
 Lo común es que un fallo se guarde cuando alguien lo confirma y lo explica. Aquí nadie reporta nada.

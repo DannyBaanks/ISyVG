@@ -1,13 +1,13 @@
 # ISyVG
 
-Describe una escena 3D en JSON y genera una foto o un video. Elige los materiales, la luz y la cámara. ISyVG calcula cómo cae el pelo, cuánto rebota una pelota y hasta dónde se hunde una naranja en un cojín.
+Describe una escena 3D en JSON y genera una foto o un video. Elige los materiales, la luz y la cámara. ISyVG calcula cómo cae el pelo, cuánto rebota una pelota, hasta dónde se hunde una naranja en un cojín y por dónde sube el vapor de una taza.
 
 <p align="center">
   <a href="examples/escenas/gato_cara.json"><img src="docs/escenas/img/gato_cara.jpg" width="390" alt="Primer plano de un gato atigrado con bigotes blancos y pelo corto"></a>
   <a href="examples/escenas/video/peluda_que_cae.json"><img src="docs/escenas/img/peluda_que_cae.gif" width="390" alt="Una pelota peluda roza un cojín mientras una naranja cae sobre él y comprime las fibras"></a>
 </p>
 
-[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
+[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Vapor, humo y niebla](#vapor-humo-y-niebla) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
 
 ## Pelaje y gravedad
 
@@ -32,6 +32,26 @@ Probamos tres filtros de Qwen4, DeepSeek V4.1 Flash y GLM 5.3 sobre los mismos c
 ![El choque de la pelota en el original y en cada filtro. Abajo, los cambios entre cuadros resaltan las hebras que parpadean.](docs/escenas/img/pelaje_impacto.png)
 
 </details>
+
+## Vapor, humo y niebla
+
+En la [naranja que cae en la niebla](examples/escenas/video/naranja_en_la_niebla.json) la fruta empuja el aire, la niebla se abre y queda un remolino donde rodó. Mírala en grande en el [MP4](docs/escenas/img/naranja_en_la_niebla.mp4).
+
+<p align="center">
+  <a href="examples/escenas/video/naranja_en_la_niebla.json"><img src="docs/escenas/img/naranja_en_la_niebla.gif" width="480" alt="Una naranja cae y abre un hueco en la niebla que cubre la mesa"></a>
+</p>
+
+En la escena solo se dice la causa. `"caliente": true` en una [taza servida](examples/escenas/vapor.json) saca vapor, `"apagada": true` en una [vela](examples/escenas/humo.json) suelta un hilo de humo y `"niebla": "baja"` echa niebla fría sobre la mesa. ISyVG calcula cómo se mueve el aire: lo tibio sube, lo frío corre pegado a la mesa y todo rodea lo que encuentra. El vapor se desvanece donde el aire ya no guarda gotas.
+
+<p align="center">
+  <a href="examples/escenas/vapor.json"><img src="docs/escenas/img/vapor.jpg" width="390" alt="Vapor que sube y se enreda sobre una taza de café"></a>
+  <a href="examples/escenas/humo.json"><img src="docs/escenas/img/humo.jpg" width="390" alt="Hilo de humo de una vela recién apagada"></a>
+</p>
+
+```bash
+python3 -m isyvg.escenas foto examples/escenas/vapor.json -o vapor.png
+python3 -m isyvg.escenas video examples/escenas/video/naranja_en_la_niebla.json -o toma-niebla
+```
 
 ## Materiales y luz
 
@@ -107,10 +127,10 @@ Sin indicar calidad, el video sale en 640 × 400 para revisar rápido el movimie
 
 | Escena | Motor |
 |---|---|
-| Foto con pelaje o en calidad normal o fina | Blender con Cycles en CPU |
-| Foto rápida sin pelo (`--calidad rapida`) | Bob, con Blender de respaldo |
-| Video con pelaje | Blender |
-| Video sin pelaje | Bob |
+| Foto con pelaje, con algo que flota o en calidad normal o fina | Blender con Cycles en CPU |
+| Las demás fotos rápidas (`--calidad rapida`) | Bob, con Blender de respaldo |
+| Video con pelaje o con algo que flota | Blender |
+| Los demás videos | Bob |
 
 Descarga [Bob](https://github.com/Bndrwe/bob/releases) por separado, verifica el binario con el archivo `SHA256SUMS` de la versión y colócalo en el `PATH`. Puedes indicar las rutas con `ISYVG_BOB` e `ISYVG_BLENDER`. Para fotos, `--motor` o `ISYVG_MOTOR` permiten elegir el motor. Los colores pueden variar entre motores. Usa `--hilos` para ajustar el uso de CPU.
 

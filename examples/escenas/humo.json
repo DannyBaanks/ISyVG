@@ -1,0 +1,8 @@
+{
+  "escena": "humo",
+  "lugar": "estudio_oscuro",
+  "luz": "estudio",
+  "cosas": [
+    {"pieza": "vela", "apagada": true}
+  ]
+}

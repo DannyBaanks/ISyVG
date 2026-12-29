@@ -63,6 +63,16 @@ PIEZAS = {
 
 CONTENIDOS = ("agua", "cafe", "te", "leche")
 
+# What floats. Only the cause is asked for: how it rises, curls and fades is
+# worked out by aire.py from how hot the thing is.
+HUMEAN = ("taza", "vaso", "cuenco")
+SUBE = {"caliente": 0.12, "apagada": 0.17}      # m of room over the thing in the picture
+NIEBLAS = {
+    "ligera": "bruma en todo el lugar: se nota en las luces",
+    "densa": "niebla en todo el lugar: lo lejano se pierde",
+    "baja": "fría y pesada: corre sobre la mesa y rodea las cosas",
+}
+
 LUGARES = {
     "estudio": "fondo continuo claro, sin orilla",
     "estudio_oscuro": "fondo continuo oscuro",
@@ -102,6 +112,6 @@ QUISO = {"tipo": "pieza", "nombre": "id", "alto": "alto_cm", "altura": "alto_cm"
          "objetos": "cosas", "piezas": "cosas", "donde": "sobre, junto_a, dentro o en_cm (cada uno es un campo)"}
 
 MAX_COSAS = 24
-CAMPOS_ESCENA = ("escena", "lugar", "luz", "camara", "foco", "cosas")
-CAMPOS_COSA = ("id", "pieza", "material", "color", "pelo", "alto_cm", "contenido", "dibujo", "giro",
+CAMPOS_ESCENA = ("escena", "lugar", "luz", "camara", "foco", "niebla", "cosas")
+CAMPOS_COSA = ("id", "pieza", "material", "color", "pelo", "alto_cm", "contenido", "caliente", "apagada", "dibujo", "giro",
                "sobre", "dentro", "junto_a", "lado", "separacion_cm", "en_cm")

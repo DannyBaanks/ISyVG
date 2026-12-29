@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import animal, animal_vivo, bob, cycles, fisica, pelo, pelo_vivo
+from . import animal, animal_vivo, bob, cycles, fisica, nubes, pelo, pelo_vivo
 from .cycles import CALIDAD, MotorError
 from .escena import Plano, Problema, Rechazo, _encuadrar, malla, resolver, suelta
 from .fallos import Corrida
@@ -114,7 +114,8 @@ def planificar(raw) -> Plan:
             no("SE_DERRAMA", f"{aqui}.pieza", "Una vela encendida no puede caer: la flama se pintaría de lado", "vela")
         mueve[n] = c
     vivos = any(isinstance(c, dict) and c.get("pieza") in animal.ANIMALES for c in cosas)
-    if cosas and not mueve and not mal and not vivos:
+    flota = isinstance(raw.get("niebla"), str) or any(isinstance(c, dict) and (c.get("caliente") or c.get("apagada")) for c in cosas)
+    if cosas and not mueve and not mal and not vivos and not flota:
         no("SIN_MOVIMIENTO", "cosas", "Nada se mueve. Ponle a una cosa \"movimiento\": \"cae\" y «desde_cm»", "nada")
     try:
         plano = resolver(quieta, set(mueve))
@@ -270,10 +271,10 @@ def _despierta(c, plan, sale, pasos):
     return animal_vivo.Vivo(c, base, cycles.semilla(c)), posturas
 
 
-def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600, pelajes=None):
-    """One PNG per frame, light measured once: Bob, or Blender if there is hair. Frames where nothing moved are copied."""
-    if pelajes:
-        return cycles.filmar(planos, pelajes, carpeta, calidad, hilos, limite)
+def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600, pelajes=None, fps=24):
+    """One PNG per frame, light measured once: Bob, or Blender if there is hair or something floats. Frames where nothing moved are copied."""
+    if pelajes or nubes.hay(planos[0]):
+        return cycles.filmar(planos, pelajes or {}, carpeta, calidad, hilos, limite, fps)
     size, spp = CALIDAD[calidad]
     exe = bob.encontrar()
     if not exe:
@@ -355,7 +356,7 @@ def video(raw, carpeta, calidad="rapida", hilos=None, gif=False, pinta=True) -> 
                 carpeta.mkdir(parents=True, exist_ok=True)
                 for old in carpeta.glob("cuadro_[0-9][0-9][0-9].png"):   # a longer take must not leave its tail
                     old.unlink()
-                pngs, info.pintura = pintar(planos, carpeta, calidad, hilos, pelajes=pelajes)
+                pngs, info.pintura = pintar(planos, carpeta, calidad, hilos, pelajes=pelajes, fps=plan.fps)
                 run.extra["motor"] = {k: info.pintura[k] for k in ("motor", "tamano")}
                 hechos = [*pngs, *armar(carpeta, plan.plano.nombre.replace(" ", "_") or "video", plan.fps, gif)]
                 info.archivos = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in hechos}

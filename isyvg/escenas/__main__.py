@@ -75,6 +75,9 @@ def palabras():
             "PELO (con \"material\": \"pelaje\"): \"pelo\": \"" + "\", \"".join(v.PELOS) + "\" (" + ", ".join(f"{cm:g}" for cm in v.PELOS.values()) + " cm; en un gato, " + ", ".join(f"{cm:g}" for cm in v.PIEZAS["gato"]["pelos"].values()) + ").",
             "  O con más detalle: \"pelo\": {\"tipo\": \"largo\", \"largo_cm\": 4, \"peso\": 3}. Peso 1 es pelo seco, 0.3 esponjado y 4 pesado o húmedo",
             "  Cómo cae no se pide: el sistema lo calcula con su largo y su peso", "",
+            "LO QUE FLOTA: \"caliente\": true en " + ", ".join(v.HUMEAN) + " con «contenido» saca vapor; \"apagada\": true en una vela, un hilo de humo.",
+            "  En la escena, \"niebla\": " + "; ".join(f"{k} ({t})" for k, t in v.NIEBLAS.items()) + ". El vapor y el humo lucen más con estudio_oscuro y luz estudio",
+            "  Cómo sube y se enreda no se pide: sale de su calor. Lo pinta Blender", "",
             f"COLORES (solo en {tinted}): {', '.join(v.COLORES)} o #rrggbb", f"CONTENIDOS: {', '.join(v.CONTENIDOS)}",
             "LUGARES (escribe el nombre, no la descripción): " + "; ".join(f"{k} ({t})" for k, t in v.LUGARES.items()),
             "LUCES: " + "; ".join(f"{k}, {t['dice']}" for k, t in v.LUCES.items()) + ". Con lado: {\"tipo\": \"ventana\", \"lado\": \"derecha\"}",
@@ -94,6 +97,7 @@ def palabras():
             "  \"movimiento\": \"cae\", \"desde_cm\": 25 y \"empuje\": " + ", ".join(fisica.EMPUJES) + ". Empuja hacia la cosa de junto_a",
             "  Un gato no lleva movimiento: está vivo. Voltea a ver lo que cae o rueda, mueve orejas y cola, respira y parpadea, sentado en su lugar",
             "  Con «pelaje» el pelo se mueve y se aplasta solo, y algo puede caer «sobre» una cosa peluda. Lo pinta Blender y tarda bastante más",
+            "  El vapor, el humo y la niebla baja también se mueven, y lo que cae los empuja. Una escena donde solo flota algo no necesita que nada caiga",
             "  Los demás también tienen peso: se mueven si algo los golpea. No van " + ", ".join(fisica.SIN_FISICA) + ", y lo que cae va vacío",
             "", PLUMA]
     return "\n".join(out)
