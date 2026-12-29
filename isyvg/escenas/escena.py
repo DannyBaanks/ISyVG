@@ -18,8 +18,8 @@ from math import ceil, cos, hypot, isfinite, pi, radians, sin
 import numpy as np
 
 from . import animal, formas, pelo
-from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, CAMPOS_PELO, COLORES, CONTENIDOS, LADOS, LUCES, LUGARES,
-                          MATERIALES, MAX_COSAS, PELO_CM, PELO_PESO, PELOS, PIEZAS, QUISO, RUEDAN)
+from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, CAMPOS_PELO, COLORES, CONTENIDOS, HUMEAN, LADOS, LUCES, LUGARES,
+                          MATERIALES, MAX_COSAS, NIEBLAS, PELO_CM, PELO_PESO, PELOS, PIEZAS, QUISO, RUEDAN, SUBE)
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 NOMBRE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
@@ -51,6 +51,8 @@ class Cosa:
     color: str | None
     alto: float
     contenido: str | None = None
+    caliente: bool = False            # what it holds steams
+    apagada: bool = False             # just put out: the wick still smokes
     dibujo: str | None = None
     giro: float = 0.0
     at: tuple = (0.0, 0.0, 0.0)
@@ -69,6 +71,7 @@ class Plano:
     camara: str
     foco: str | None
     cosas: list[Cosa]
+    niebla: str | None = None
     ojo: tuple = (0, 0, 0)
     mira: tuple = (0, 0, 0)
     lente: float = 85.0
@@ -222,6 +225,10 @@ def resolver(raw, caen=()) -> Plano:
     luz = palabra(luz, LUCES, "LUZ_DESCONOCIDA", "luz", "La luz")
     camara = palabra(raw.get("camara", "producto"), CAMARAS, "CAMARA_DESCONOCIDA", "camara", "La cámara")
 
+    niebla = raw.get("niebla")
+    if niebla is not None:
+        niebla = palabra(niebla, NIEBLAS, "NIEBLA_DESCONOCIDA", "niebla", "La niebla")
+
     lista = raw.get("cosas")
     if not isinstance(lista, list) or not lista:
         no("SIN_COSAS", "cosas", "Pon al menos una cosa, por ejemplo {\"pieza\": \"taza\"}")
@@ -283,6 +290,13 @@ def resolver(raw, caen=()) -> Plano:
             if not sabe.get("llena"):
                 no("NO_SE_LLENA", f"{aqui}.contenido", "Solo se llenan: " + ", ".join(p for p, s in PIEZAS.items() if s.get("llena")), pieza)
             palabra(contenido, CONTENIDOS, "CONTENIDO_DESCONOCIDO", f"{aqui}.contenido", "El contenido")
+        for k in ("caliente", "apagada"):
+            if not isinstance(c.get(k, False), bool):
+                no("SI_O_NO", f"{aqui}.{k}", f"«{k}» es true o false", k)
+        if c.get("caliente") and not (contenido and pieza in HUMEAN):
+            no("NO_HUMEA", f"{aqui}.caliente", f"Humea lo que está servido y abierto: ponle «contenido» ({', '.join(CONTENIDOS)}) a una pieza de estas: {', '.join(HUMEAN)}", pieza)
+        if c.get("apagada") and pieza != "vela":
+            no("NO_SE_APAGA", f"{aqui}.apagada", "Solo se apaga una pieza «vela»", pieza)
         dibujo = c.get("dibujo")
         if dibujo is not None:
             if not sabe.get("dibujo"):
@@ -315,7 +329,8 @@ def resolver(raw, caen=()) -> Plano:
             continue
         if len(mal) > antes:
             continue
-        cosa = Cosa(cid, pieza, material, albedo(COLORES.get(color, color)) if color else None, alto / 100, contenido, dibujo, radians(giro), pelo=formato)
+        cosa = Cosa(cid, pieza, material, albedo(COLORES.get(color, color)) if color else None, alto / 100, contenido, dibujo=dibujo, giro=radians(giro), pelo=formato,
+                    caliente=c.get("caliente") is True, apagada=c.get("apagada") is True)
         verts = np.concatenate([p.verts for p in formas.hacer(pieza, cosa.alto) if p.papel != "flama"])
         cosa.casco = _casco(verts, giro=cosa.giro)
         if "dentro" in c:
@@ -330,7 +345,7 @@ def resolver(raw, caen=()) -> Plano:
         no("REFERENCIA", "foco", f"No hay ninguna cosa «{foco}». Hay: {', '.join(cual)}", "foco")
     if mal:
         raise Rechazo(mal)
-    plano = Plano(nombre, lugar, luz, lado, camara, foco, cosas)
+    plano = Plano(nombre, lugar, luz, lado, camara, foco, cosas, niebla)
     _encuadrar(plano)
     return plano
 
@@ -474,13 +489,18 @@ def _guardar(cosa, c, n, lista, base, no, aqui):
     cosa.at = (float(x), float(y), base.at[2] + z)
 
 
+def _partes(cosa, fino):
+    out = formas.hacer(cosa.pieza, cosa.alto, fino, cosa.contenido)
+    return [p for p in out if p.papel != "flama"] if cosa.apagada else out
+
+
 def suelta(cosa: Cosa, fino=False):
     """The parts of a thing that moves, upright, with its middle at the origin.
 
     The orange of a picture is a bit flat, but it rolls as a ball: drawn as it
     is, it would sink into the table at every turn. In a video it is round.
     """
-    out = formas.hacer(cosa.pieza, cosa.alto, fino, cosa.contenido)
+    out = _partes(cosa, fino)
     for p in out:
         p.verts = p.verts - np.array([0, 0, cosa.alto / 2])
         if p.papel == "naranja":
@@ -495,7 +515,7 @@ def malla(cosa: Cosa, fino=False):
         for p in out:
             p.verts = p.verts @ cosa.pose[0].T + cosa.pose[1]
         return out
-    out = formas.hacer(cosa.pieza, cosa.alto, fino, cosa.contenido)
+    out = _partes(cosa, fino)
     c, s = cos(cosa.giro), sin(cosa.giro)
     turn = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
     for p in out:
@@ -531,7 +551,9 @@ def _encuadrar(plano, paso=()):
     if solo and (c := next(c for c in plano.cosas if c.id == plano.foco)).pieza in animal.ANIMALES:
         v = todas[c.id]      # up close, an animal is its face
         todas[c.id] = v[v[:, 2] > c.at[2] + c.alto * animal.cara_desde(c.pieza)]
-    pts = np.concatenate([*([todas[plano.foco]] if solo else todas.values()), *paso])
+    # What floats needs room over the thing to be seen.
+    sube = [] if solo else [np.array([[*todas[c.id][:, :2].mean(0), todas[c.id][:, 2].max() + SUBE[k]]]) for c in plano.cosas for k in SUBE if getattr(c, k)]
+    pts = np.concatenate([*([todas[plano.foco]] if solo else todas.values()), *paso, *sube])
     a, g = radians(cam["alza"]), radians(cam["giro"])
     away = np.array([sin(g) * cos(a), -cos(g) * cos(a), sin(a)])
     mira = (pts.min(0) + pts.max(0)) / 2

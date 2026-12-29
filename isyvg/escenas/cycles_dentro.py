@@ -305,6 +305,77 @@ def hebras(name, pts, rad, shade, mat, tint=None):
     return o
 
 
+def nube(q, d):
+    """Smoke, steam or fog: shade per metre on a grid, which light goes through."""
+    n, v = np.array(d.shape), q["celda"]
+    me = bpy.data.meshes.new(q["clave"])
+    me.vertices.add(d.size)
+    me.attributes.new("sombra", "FLOAT", "POINT").data.foreach_set("value", d.astype(np.float32).ravel())
+    # Blender makes the volume: each of its cells looks up its number in the list.
+    t = bpy.data.node_groups.new(q["clave"], "GeometryNodeTree")
+    t.interface.new_socket("G", in_out="INPUT", socket_type="NodeSocketGeometry")
+    t.interface.new_socket("G", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    entra, sale = t.nodes.new("NodeGroupInput"), t.nodes.new("NodeGroupOutput")
+    une = t.links.new
+
+    def cuenta(op, a, b=0.0, c=0.0):
+        m = t.nodes.new("ShaderNodeMath")
+        m.operation = op
+        for s, x in zip(m.inputs, (a, b, c)):
+            if isinstance(x, bpy.types.NodeSocket):
+                une(x, s)
+            else:
+                s.default_value = x
+        return m.outputs[0]
+    cubo = t.nodes.new("GeometryNodeVolumeCube")
+    lo = np.array(q["lo"])
+    cubo.inputs["Min"].default_value, cubo.inputs["Max"].default_value = lo, lo + (n - 1) * v
+    for k, x in zip("XYZ", n):
+        cubo.inputs[f"Resolution {k}"].default_value = int(x)
+    xyz = t.nodes.new("ShaderNodeSeparateXYZ")
+    une(t.nodes.new("GeometryNodeInputPosition").outputs[0], xyz.inputs[0])
+    i, j, k = (cuenta("ROUND", cuenta("DIVIDE", cuenta("SUBTRACT", xyz.outputs[a], float(lo[a])), v)) for a in range(3))
+    # Whole numbers: a float stops counting one by one at sixteen million.
+    ent = lambda a, b, c: _entero(t, a, b, c)
+    toma = t.nodes.new("GeometryNodeSampleIndex")
+    toma.data_type = "FLOAT"
+    lee = t.nodes.new("GeometryNodeInputNamedAttribute")
+    lee.data_type, lee.inputs[0].default_value = "FLOAT", "sombra"
+    une(entra.outputs[0], toma.inputs["Geometry"])
+    une(lee.outputs[0], toma.inputs["Value"])
+    une(ent(ent(i, int(n[1]), j), int(n[2]), k), toma.inputs["Index"])
+    une(toma.outputs[0], cubo.inputs["Density"])
+    cubo.inputs["Background"].default_value = 0.0
+    pinta = t.nodes.new("GeometryNodeSetMaterial")
+    pinta.inputs["Material"].default_value = humo(q)
+    une(cubo.outputs[0], pinta.inputs[0])
+    une(pinta.outputs[0], sale.inputs[0])
+    o = bpy.data.objects.new(q["clave"], me)
+    o.modifiers.new("nube", "NODES").node_group = t
+    S.collection.objects.link(o)
+    return o
+
+
+def _entero(t, a, b, c):
+    m = t.nodes.new("FunctionNodeIntegerMath")
+    m.operation = "MULTIPLY_ADD"
+    for s, x in zip(m.inputs, (a, b, c)):
+        if isinstance(x, bpy.types.NodeSocket):
+            t.links.new(x, s)
+        else:
+            s.default_value = x
+    return m.outputs[0]
+
+
+def humo(q):
+    r = Red("humo")
+    d = r.n("Attribute", {"attribute_name": "density"}).outputs["Fac"]
+    da = r.n("VolumeScatter", Color=(*q["tono"], 1), Density=r.math("MULTIPLY", d, q["blanco"]), Anisotropy=q["adelante"]).outputs[0]
+    come = r.n("VolumeAbsorption", Color=(0.0, 0.0, 0.0, 1), Density=r.math("MULTIPLY", d, 1 - q["blanco"])).outputs[0]
+    r.t.links.new(r.n("AddShader", i0=da, i1=come).outputs[0], r.out.inputs[1])
+    return r.mat
+
+
 RECETAS = {"esmalte": esmalte, "mate": mate, "metal": metal, "vidrio": vidrio, "madera": madera, "marmol": marmol, "tela": tela, "cera": cera}
 
 
@@ -385,6 +456,21 @@ for i, c in enumerate(P["cosas"]):
         if o not in antes:
             o["cosa"] = i
             SUYOS.append(o)
+
+
+def bruma(sombra):
+    """The same faint fog everywhere: a block of it around the set and the camera."""
+    r = Red("bruma")
+    r.t.links.new(r.n("VolumeScatter", Color=(0.97, 0.985, 1.0, 1), Density=sombra, Anisotropy=0.5).outputs[0], r.out.inputs[1])
+    a, b = np.array((-1.9, -2.6, 0.0005)), np.array((1.9, 1.49, 2.2))
+    v = [[(a, b)[i >> k & 1][k] for k in range(3)] for i in range(8)]
+    o = objeto("bruma", v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], r.mat, smooth=False)
+    o.visible_shadow = True
+
+
+NUBES = [nube(q, M[q["clave"]]) for q in P.get("nubes", ())]
+if P.get("parejo"):
+    bruma(P["parejo"])
 
 
 # -------------------------------------------------------------------- set
@@ -493,6 +579,7 @@ r.threads_mode, r.threads = "FIXED", P["hilos"]
 S.cycles.seed = 19
 S.cycles.use_animated_seed = False
 S.cycles.max_bounces, S.cycles.transmission_bounces, S.cycles.transparent_max_bounces = 14, 12, 12
+S.cycles.volume_bounces = 2
 S.cycles.sample_clamp_indirect = 6
 S.cycles_curves.shape = "RIBBONS"
 S.cycles.caustics_reflective = S.cycles.caustics_refractive = False
@@ -552,5 +639,12 @@ if P.get("cuadros"):
                         o.data.update()
                     else:
                         o.matrix_world = va @ base[o.name]
+            for n, q in enumerate(P.get("nubes", ())):     # a cloud has no shape to keep: it is made again
+                me, t = NUBES[n].data, NUBES[n].modifiers[0].node_group
+                mat = t.nodes["Set Material"].inputs["Material"].default_value
+                bpy.data.meshes.remove(me)
+                bpy.data.node_groups.remove(t)
+                bpy.data.materials.remove(mat)
+                NUBES[n] = nube(q | {"lo": F[q["clave"] + "lo"].tolist()}, F[q["clave"]])
         tirar(folder / "foto.png", w, h, P["muestras"], True)
         print("\nISYVG CUADRO", flush=True)

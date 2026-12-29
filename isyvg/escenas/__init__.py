@@ -51,12 +51,15 @@ def _motor(motor):
 
 def _pintar(plano, salida, calidad, hilos, motor):
     """Bob for quick pictures, Blender for the rest. Returns (engine report, notices)."""
-    from . import bob, cycles
+    from . import bob, cycles, nubes
     from .cycles import MotorError
     peludas = [c.id for c in plano.cosas if c.pelo]
     if peludas and motor == "bob":
         raise MotorError("BOB_SIN_PELO", f"Bob no recibe hebras ya resueltas y «{peludas[0]}» lleva pelaje. Usa --motor blender o auto")
-    if motor == "blender" or peludas or (motor == "auto" and calidad != "rapida"):
+    flota = nubes.hay(plano)
+    if flota and motor == "bob":
+        raise MotorError("BOB_SIN_HUMO", "Bob no recibe el humo, el vapor ni la niebla de esta escena. Usa --motor blender o auto")
+    if motor == "blender" or peludas or flota or (motor == "auto" and calidad != "rapida"):
         return cycles.tirar(plano, salida, calidad, hilos) | {"motor": "blender"}, []
     if motor == "bob":
         # Explicit means explicit: no binary, actionable error, no paint.

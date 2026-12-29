@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-from . import animal, pelo, pelo_vivo
+from . import animal, nubes, pelo, pelo_vivo
 from .escena import malla, suelta
 from .formas import Parte
 from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
@@ -32,6 +32,8 @@ CALIDAD = {"rapida": ((640, 400), 48), "normal": ((960, 600), 128), "fina": ((16
 # Samples for a frame with hair. A video needs fewer than a photo: each frame is
 # also cleaned with its neighbours. The strands a coat may have grow with the frame.
 CUADRO = {"rapida": (48, 300_000), "normal": (64, 450_000), "fina": (32, 450_000)}
+# Light through a cloud costs far more, and what comes out is soft: it cleans well.
+CON_NUBES = {"rapida": 32, "normal": 24, "fina": 16}
 
 
 class MotorError(RuntimeError):
@@ -155,7 +157,7 @@ def animar(cosa, pixel):
     return [Parte(v @ gira.T + at, f, "piel", color=k) for v, f, k in pieles], [abrigo, bigotes], {"ojos": marcos}
 
 
-def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, **mas):
+def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, aire=None, **mas):
     """Leave in `tmp` what cycles_dentro.py reads. vestidas: {id: (parts, strands)} of coats already solved."""
     mallas, cosas = {}, []
     for i, c in enumerate(plano.cosas):
@@ -188,6 +190,10 @@ def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, **mas):
             d["imagen"] = f"lamina{i}.png"
             _lamina(c.dibujo, tmp / d["imagen"])
         cosas.append(d)
+    if aire:
+        mas["nubes"], m = aire.nubes()
+        mallas |= m
+        mas["parejo"] = aire.parejo
     np.savez(tmp / "mallas.npz", **mallas)
     (tmp / "plano.json").write_text(json.dumps({
         "lugar": plano.lugar, "luz": plano.luz, "lado": plano.lado, "expo": LUCES[plano.luz]["expo"] * EXPO_LUGAR.get(plano.lugar, 1),
@@ -221,7 +227,7 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
     _blender()
     with tempfile.TemporaryDirectory(prefix="isyvg-foto-") as tmp:
         tmp = Path(tmp)
-        _montar(plano, tmp, size, samples, hilos)
+        _montar(plano, tmp, size, samples, hilos, aire=nubes.respirar(plano, calidad, hilos) if nubes.hay(plano) else None)
         proc = _abrir_blender(tmp)
         try:
             log, _ = proc.communicate(timeout=limite)
@@ -237,13 +243,17 @@ def tirar(plano, salida: Path, calidad="normal", hilos=None, limite=600):
         return json.loads((tmp / "dentro.json").read_text()) | {"tamano": size, "muestras": samples}
 
 
-def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=600):
+def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=600, fps=24):
     """One PNG per frame, with one Blender that stays open: only what moved is sent again.
 
     planos: the scene at each frame, all with the same camera. pelajes: what
-    video.mecer returns. `limite`: seconds for one frame.
+    video.mecer returns. `limite`: seconds for one frame. The air is solved as
+    the frames go by, pushed by what moves in them.
     """
+    aire = nubes.respirar(planos[0], calidad, hilos) if nubes.hay(planos[0]) else None
     size, (samples, tope) = CALIDAD[calidad][0], CUADRO[calidad]
+    if aire:
+        samples = CON_NUBES.get(calidad, samples)
     fin = planos[-1]
     peinados, radio, campos = {}, {}, {}
     for c in fin.cosas:
@@ -279,7 +289,7 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
     with tempfile.TemporaryDirectory(prefix="isyvg-video-") as tmp:
         tmp = Path(tmp)
         # Everything is built, and the light measured, as the video ends: where it stays the longest.
-        _montar(fin, tmp, size, samples, hilos, vestidas, cuadros=True)
+        _montar(fin, tmp, size, samples, hilos, vestidas, aire, cuadros=True)
         proc = _abrir_blender(tmp, stdin=subprocess.PIPE)
         log, tarde = [], False
 
@@ -303,7 +313,9 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
         def fotos():
             ultimo = 0
             for n, plano in enumerate(planos):
-                if n and _igual(planos, pelajes, ultimo, n):
+                if n and aire and aire.aire:
+                    aire.corre(1 / fps, plano.cosas)
+                if n and not (aire and aire.aire) and _igual(planos, pelajes, ultimo, n):
                     yield None
                 else:
                     va = {}
@@ -318,6 +330,9 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
                             va[f"c{i}ojos"] = np.array([e["marco"] for e in vivo["ojos"]])
                         elif c.pelo:
                             va[f"c{i}hp"] = cabello(n, c, plano.cosas).puntos
+                    if aire:
+                        dice, m = aire.nubes()
+                        va |= m | {q["clave"] + "lo": q["lo"] for q in dice}
                     np.savez(tmp / "cuadro.npz", **va)
                     with suppress(BrokenPipeError):      # if it is gone, espera() says why
                         proc.stdin.write("cuadro\n")
@@ -328,7 +343,8 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
 
         try:
             espera("ISYVG LISTO")
-            for n, foto in enumerate(_estabilizar(fotos())):
+            # Neighbours only help where things stay put: with moving fog they leave ghosts.
+            for n, foto in enumerate(fotos() if aire and aire.aire else _estabilizar(fotos())):
                 png = carpeta / f"cuadro_{n:03d}.png"
                 if foto is None:
                     shutil.copyfile(listos[-1], png)
