@@ -1,13 +1,13 @@
 # ISyVG
 
-Describe una escena 3D en JSON y genera una foto o un video. Elige los materiales, la luz y la cámara. ISyVG calcula cómo cae el pelo, cuánto rebota una pelota, hasta dónde se hunde una naranja en un cojín y por dónde sube el vapor de una taza.
+Describe una escena 3D en JSON y genera una foto o un video. Elige los materiales, la luz y la cámara. ISyVG calcula cómo cae el pelo, cuánto rebota una pelota, hasta dónde se hunde una naranja en un cojín, por dónde sube el vapor de una taza y hasta dónde llega el agua de un vaso que se vuelca.
 
 <p align="center">
   <a href="examples/escenas/gato_cara.json"><img src="docs/escenas/img/gato_cara.jpg" width="390" alt="Primer plano de un gato atigrado con bigotes blancos y pelo corto"></a>
   <a href="examples/escenas/video/peluda_que_cae.json"><img src="docs/escenas/img/peluda_que_cae.gif" width="390" alt="Una pelota peluda roza un cojín mientras una naranja cae sobre él y comprime las fibras"></a>
 </p>
 
-[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Vapor, humo y niebla](#vapor-humo-y-niebla) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
+[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Vapor, humo y niebla](#vapor-humo-y-niebla) · [Agua](#agua) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
 
 ## Pelaje y gravedad
 
@@ -52,6 +52,23 @@ En la escena solo se dice la causa. `"caliente": true` en una [taza servida](exa
 python3 -m isyvg.escenas foto examples/escenas/vapor.json -o vapor.png
 python3 -m isyvg.escenas video examples/escenas/video/naranja_en_la_niebla.json -o toma-niebla
 ```
+
+## Agua
+
+En el [vaso que se vuelca](examples/escenas/video/vaso_que_se_vuelca.json) una bola de acero golpea el vidrio. El agua salpica, corre por la madera y se junta en un charco que refleja la ventana. En la [naranja al agua](examples/escenas/video/naranja_al_agua.json) la fruta se hunde, sube y se queda flotando. Míralos en grande en los MP4 del [vaso](docs/escenas/img/vaso_que_se_vuelca.mp4) y la [naranja](docs/escenas/img/naranja_al_agua.mp4).
+
+<p align="center">
+  <a href="examples/escenas/video/vaso_que_se_vuelca.json"><img src="docs/escenas/img/vaso_que_se_vuelca.gif" width="390" alt="Una bola de acero vuelca un vaso y el agua se derrama sobre la mesa hasta formar un charco"></a>
+  <a href="examples/escenas/video/naranja_al_agua.json"><img src="docs/escenas/img/naranja_al_agua.gif" width="390" alt="Una naranja cae en un cuenco turquesa lleno de agua, salpica y se queda flotando"></a>
+</p>
+
+En la escena solo se escribe `"contenido": "agua"`. Si algo toca el recipiente, el líquido se mueve con su propio peso; si nada lo toca, se queda como está dibujado. También sirve con `cafe`, `te` y `leche`. Para que algo caiga en un cuenco lleno usa `"dentro"` con `"movimiento": "cae"`.
+
+```bash
+python3 -m isyvg.escenas video examples/escenas/video/vaso_que_se_vuelca.json -o toma-vaso
+```
+
+Blender pinta estos videos y tardan bastante más que los demás. Empieza sin `--calidad`, que usa menos partículas y un cuadro chico. El método y lo que falta están en [cómo se mueve un líquido](docs/escenas/DISENO.md#un-líquido-que-se-mueve).
 
 ## Materiales y luz
 
@@ -103,7 +120,7 @@ Prueba a cambiar `"luz": "estudio"` por `"luz": "dorada"` y guarda la segunda fo
 python3 -m isyvg.escenas video examples/escenas/video/peluda_que_cae.json --sin-pintar
 ```
 
-Con `--sin-pintar` puedes revisar los instantes de contacto antes de gastar tiempo en los cuadros. Para generar el video instala también FFmpeg y usa una carpeta de salida nueva. Al reutilizarla se reemplazan los cuadros de la toma anterior.
+Con `--sin-pintar` puedes revisar los instantes de contacto antes de gastar tiempo en los cuadros. Si se mueve un líquido, también eso tarda unos minutos; con Node va al doble de rápido que con Bun, así que ISyVG usa Node cuando está instalado. Para generar el video instala también FFmpeg y usa una carpeta de salida nueva. Al reutilizarla se reemplazan los cuadros de la toma anterior.
 
 ```bash
 python3 -m isyvg.escenas video examples/escenas/video/peluda_que_cae.json -o toma-pelaje --gif
@@ -129,14 +146,14 @@ Sin indicar calidad, el video sale en 640 × 400 para revisar rápido el movimie
 |---|---|
 | Foto con pelaje, con algo que flota o en calidad normal o fina | Blender con Cycles en CPU |
 | Las demás fotos rápidas (`--calidad rapida`) | Bob, con Blender de respaldo |
-| Video con pelaje o con algo que flota | Blender |
+| Video con pelaje, con algo que flota o con un líquido que se mueve | Blender |
 | Los demás videos | Bob |
 
 Descarga [Bob](https://github.com/Bndrwe/bob/releases) por separado, verifica el binario con el archivo `SHA256SUMS` de la versión y colócalo en el `PATH`. Puedes indicar las rutas con `ISYVG_BOB` e `ISYVG_BLENDER`. Para fotos, `--motor` o `ISYVG_MOTOR` permiten elegir el motor. Los colores pueden variar entre motores. Usa `--hilos` para ajustar el uso de CPU.
 
 ### Alcance
 
-El gato se queda sentado y en su lugar. El video también admite pelaje en objetos como esferas y cajas. Por ahora quedan fuera los cuencos, platos y cuadros. Los valores de masa, fricción y rebote son estimaciones. Los líquidos permanecen en su recipiente.
+El gato se queda sentado y en su lugar. El video también admite pelaje en objetos como esferas y cajas. Por ahora quedan fuera los platos y los cuadros. Los valores de masa, fricción y rebote son estimaciones. Solo se mueve un líquido por video, y no moja el pelaje.
 
 ### Diagnóstico
 

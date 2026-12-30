@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-from . import animal, nubes, pelo, pelo_vivo
+from . import agua, animal, nubes, pelo, pelo_vivo
 from .escena import malla, suelta
 from .formas import Parte
 from .vocabulario import COLORES, EXPO_LUGAR, LUCES, MATERIALES
@@ -157,6 +157,10 @@ def animar(cosa, pixel):
     return [Parte(v @ gira.T + at, f, "piel", color=k) for v, f, k in pieles], [abrigo, bigotes], {"ojos": marcos}
 
 
+def _charco(plano):
+    return dict(zip(("aguav", "aguaf", "aguad"), agua.leer(plano.agua[1])))
+
+
 def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, aire=None, **mas):
     """Leave in `tmp` what cycles_dentro.py reads. vestidas: {id: (parts, strands)} of coats already solved."""
     mallas, cosas = {}, []
@@ -194,6 +198,9 @@ def _montar(plano, tmp: Path, size, samples, hilos, vestidas=None, aire=None, **
         mas["nubes"], m = aire.nubes()
         mallas |= m
         mas["parejo"] = aire.parejo
+    if plano.agua:
+        mas["agua"] = plano.agua[0]
+        mallas |= _charco(plano)
     np.savez(tmp / "mallas.npz", **mallas)
     (tmp / "plano.json").write_text(json.dumps({
         "lugar": plano.lugar, "luz": plano.luz, "lado": plano.lado, "expo": LUCES[plano.luz]["expo"] * EXPO_LUGAR.get(plano.lugar, 1),
@@ -315,7 +322,7 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
             for n, plano in enumerate(planos):
                 if n and aire and aire.aire:
                     aire.corre(1 / fps, plano.cosas)
-                if n and not (aire and aire.aire) and _igual(planos, pelajes, ultimo, n):
+                if n and not (aire and aire.aire) and not plano.agua and _igual(planos, pelajes, ultimo, n):
                     yield None
                 else:
                     va = {}
@@ -333,6 +340,8 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
                     if aire:
                         dice, m = aire.nubes()
                         va |= m | {q["clave"] + "lo": q["lo"] for q in dice}
+                    if plano.agua:
+                        va |= _charco(plano)
                     np.savez(tmp / "cuadro.npz", **va)
                     with suppress(BrokenPipeError):      # if it is gone, espera() says why
                         proc.stdin.write("cuadro\n")
@@ -343,8 +352,8 @@ def filmar(planos, pelajes, carpeta: Path, calidad="rapida", hilos=None, limite=
 
         try:
             espera("ISYVG LISTO")
-            # Neighbours only help where things stay put: with moving fog they leave ghosts.
-            for n, foto in enumerate(fotos() if aire and aire.aire else _estabilizar(fotos())):
+            # Neighbours only help where things stay put: with moving fog or water they leave ghosts.
+            for n, foto in enumerate(fotos() if aire and aire.aire or fin.agua else _estabilizar(fotos())):
                 png = carpeta / f"cuadro_{n:03d}.png"
                 if foto is None:
                     shutil.copyfile(listos[-1], png)

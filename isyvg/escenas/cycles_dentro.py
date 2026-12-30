@@ -210,10 +210,14 @@ def lamina(*_):
     return r.end(r.pbr(Base_Color=r.n("TexImage", {"image": img, "extension": "EXTEND"}, Vector=uv).outputs[0], Roughness=0.55, Coat_Weight=0.25, Coat_Roughness=0.08))
 
 
-def liquido(which):
+def liquido(which, junto=True):
+    """junto: lying together, not a drop on its own."""
     r = Red(which)
     if which == "agua":
-        return r.end(r.n("MixShader", i0=r.n("LightPath").outputs["Is Shadow Ray"], i1=r.n("BsdfGlass", Roughness=0.0, IOR=1.33).outputs[0],
+        # What is wet looks darker: under a film the light goes back and forth before it comes out.
+        z = r.n("SeparateXYZ", i0=r.n("NewGeometry").outputs["Position"]).outputs[2]
+        moja = r.ramp(r.math("MULTIPLY", z, 100.0), [(0.30, (0.74, 0.73, 0.72, 1)), (0.55, (1, 1, 1, 1))])
+        return r.end(r.n("MixShader", i0=r.n("LightPath").outputs["Is Shadow Ray"], i1=r.n("BsdfGlass", Color=moja if junto else (1, 1, 1, 1), Roughness=0.0, IOR=1.33).outputs[0],
                          i2=r.n("BsdfTransparent", Color=(0.93, 0.96, 0.97, 1)).outputs[0]).outputs[0])
     if which == "te":
         return r.end(r.n("MixShader", i0=r.n("LightPath").outputs["Is Shadow Ray"], i1=r.n("BsdfGlass", Color=(0.80, 0.36, 0.09, 1), Roughness=0.0, IOR=1.33).outputs[0],
@@ -397,6 +401,54 @@ def objeto(name, verts, faces, mat, smooth=True, uv=None, at=None):
     return o
 
 
+def charco(which, v, f, d):
+    """A liquid as it is this instant: its surface, and the drops that fly on their own as true balls."""
+    me = bpy.data.meshes.new("agua")
+    me.vertices.add(len(v))
+    me.vertices.foreach_set("co", v.astype(np.float32).ravel())
+    me.loops.add(f.size)
+    me.loops.foreach_set("vertex_index", f.astype(np.int32).ravel())
+    me.polygons.add(len(f))
+    me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32))
+    me.update(calc_edges=True)
+    me.shade_smooth()
+    me.materials.append(liquido(which))
+    o = bpy.data.objects.new("agua", me)
+    S.collection.objects.link(o)
+    if len(d):
+        g = bpy.data.meshes.new("gotas")
+        g.vertices.add(len(d))
+        g.vertices.foreach_set("co", d[:, :3].astype(np.float32).ravel())
+        g.attributes.new("r", "FLOAT", "POINT").data.foreach_set("value", d[:, 3].astype(np.float32))
+        t = bpy.data.node_groups.new("gotas", "GeometryNodeTree")
+        for k in ("INPUT", "OUTPUT"):
+            t.interface.new_socket("Geometry", in_out=k, socket_type="NodeSocketGeometry")
+        a, b, c, e, z = (t.nodes.new(k) for k in ("NodeGroupInput", "GeometryNodeMeshToPoints", "GeometryNodeSetMaterial", "GeometryNodeInputNamedAttribute", "NodeGroupOutput"))
+        e.data_type, e.inputs["Name"].default_value = "FLOAT", "r"
+        g.materials.append(liquido(which, False))
+        c.inputs["Material"].default_value = g.materials[0]
+        t.links.new(a.outputs[0], b.inputs["Mesh"])
+        t.links.new(e.outputs[0], b.inputs["Radius"])
+        t.links.new(b.outputs[0], c.inputs["Geometry"])
+        t.links.new(c.outputs[0], z.inputs[0])
+        q = bpy.data.objects.new("gotas", g)
+        S.collection.objects.link(q)
+        q.modifiers.new("gotas", "NODES").node_group = t
+    return [x for x in bpy.data.objects if x.name.split(".")[0] in ("agua", "gotas")]
+
+
+def seca(objetos):
+    for o in objetos:
+        me = o.data
+        for m in o.modifiers:
+            bpy.data.node_groups.remove(m.node_group)
+        mat = me.materials[0] if me.materials else None
+        bpy.data.objects.remove(o)
+        bpy.data.meshes.remove(me)
+        if mat:
+            bpy.data.materials.remove(mat)
+
+
 def casquete(name, grados, mat):
     """A cap of a ball around its own z."""
     n, k = 14, 40
@@ -456,6 +508,9 @@ for i, c in enumerate(P["cosas"]):
         if o not in antes:
             o["cosa"] = i
             SUYOS.append(o)
+
+
+CHARCO = charco(P["agua"], M["aguav"], M["aguaf"], M["aguad"]) if P.get("agua") else []
 
 
 def bruma(sombra):
@@ -526,16 +581,22 @@ mid = Vector((0, 0, 0.06))
 if luz == "ventana":
     cielo((0.80, 0.86, 1.0), 0.10)
     # A real window: panes with bars between them, so reflections read as one.
-    o = Vector((side * 1.25, -0.12, 0.72))
-    inward = (mid - o).normalized()
-    along = Vector((0, 1, 0)) - inward * inward.y
-    along.normalize()
-    up = inward.cross(along)
-    up = up if up.z > 0 else -up
-    for i in (-1, 0, 1):
-        for j in (-0.5, 0.5):
-            at = o + along * i * 0.34 + up * j * 0.56
-            panel(at, at + inward, 0.31, 0.52, 4.2, (0.96, 0.98, 1.0))
+    def ventana(o, eje, power, hojas=(-1, 0, 1)):
+        inward = (mid - o).normalized()
+        along = (eje - inward * inward.dot(eje)).normalized()
+        up = inward.cross(along)
+        up = up if up.z > 0 else -up
+        for i in hojas:
+            for j in (-0.5, 0.5):
+                at = o + along * i * 0.34 + up * j * 0.56
+                panel(at, at + inward, 0.31, 0.52, power, (0.96, 0.98, 1.0))
+
+    ventana(Vector((side * 1.25, -0.12, 0.72)), Vector((0, 1, 0)), 4.2)
+    if P.get("agua"):
+        # Water is seen by what it mirrors: another window, fainter, where the picture meets it from the far side.
+        a, b = Vector(P["mira"]), Vector(P["mira"]) - Vector(P["ojo"])
+        k = (1.40 - a.y) / max(b.y, 0.3)
+        ventana(Vector((max(-1.1, min(1.1, a.x + b.x * k)), 1.40, max(0.62, min(1.4, -b.z * k)))), Vector((1, 0, 0)), 1.7, (-0.5, 0.5))
     panel((-side * 1.5, -0.5, 0.7), mid, 1.0, 1.0, 1.3, (1, 0.93, 0.84), False)
 elif luz == "dorada":
     cielo((0.55, 0.64, 0.95), 0.24)
@@ -646,5 +707,8 @@ if P.get("cuadros"):
                 bpy.data.node_groups.remove(t)
                 bpy.data.materials.remove(mat)
                 NUBES[n] = nube(q | {"lo": F[q["clave"] + "lo"].tolist()}, F[q["clave"]])
+            if CHARCO:
+                seca(CHARCO)
+                CHARCO = charco(P["agua"], F["aguav"], F["aguaf"], F["aguad"])
         tirar(folder / "foto.png", w, h, P["muestras"], True)
         print("\nISYVG CUADRO", flush=True)

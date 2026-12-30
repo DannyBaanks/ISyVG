@@ -100,6 +100,10 @@ def tubo(path, ra, rb, fino, papel="cuerpo"):
     return Parte(verts, np.stack([i * n + j, (i + 1) * n + j, (i + 1) * n + k, i * n + k], 1), papel)
 
 
+# How high a liquid stands in each piece, as a share of its height.
+NIVEL = {"taza": 0.83, "vaso": 0.66, "botella": 0.5, "cuenco": 0.72}
+
+
 def _disc(r, z, fino, papel):
     # A liquid climbs a little where it touches the wall.
     return torno([(0, z), (r * 0.9, z), (r * 1.004, z + 0.0012)], fino, 0.002, papel)
@@ -115,7 +119,7 @@ def _taza(h, f, lleno):
     x[0], x[-1] = r * 0.93, r * 0.95
     out = [body, tubo(np.stack([x, z], 1), h * 0.042, h * 0.066, f)]
     if lleno:
-        out.append(_disc((r - w) * 0.985, h * 0.83, f, lleno))
+        out.append(_disc((r - w) * 0.985, h * NIVEL["taza"], f, lleno))
     return out
 
 
@@ -124,7 +128,7 @@ def _vaso(h, f, lleno):
     b = r * 0.86
     out = [torno([(0, 0), (b, 0), (r, h), (r - w, h), (b - w, h * 0.085), (0, h * 0.075)], f, 0.001)]
     if lleno:
-        z = h * 0.66
+        z = h * NIVEL["vaso"]
         inner = lambda q: b - w + (r - b) * (q - h * 0.085) / (h * 0.915)
         out.append(torno([(0, h * 0.0752), (inner(h * 0.09) + 0.0002, h * 0.0855), (inner(z) + 0.0002, z), (0, z)], f, 0.0008, lleno))
     return out
@@ -137,7 +141,7 @@ def _botella(h, f, lleno):
                   (n * 1.25, h * 0.955), (n * 1.25, h), (n - w * 0.7, h), (n - w * 0.7, h * 0.74, h * 0.06), (r - w, h * 0.555, h * 0.09),
                   (r - w, 0.006), (0, 0.011)], f, 0.0016)]
     if lleno:
-        z = h * 0.5
+        z = h * NIVEL["botella"]
         out.append(torno([(0, 0.0112), (r - w + 0.0002, 0.0065), (r - w + 0.0002, z), (0, z)], f, 0.001, lleno))
     return out
 
@@ -147,7 +151,7 @@ def _cuenco(h, f, lleno):
     out = [torno([(0, 0.002), (r * 0.4, 0.002), (r * 0.42, 0), (r * 0.5, 0), (r * 0.9, h * 0.33, h * 0.4), (r, h), (r - w, h),
                   (r * 0.88 - w, h * 0.38, h * 0.4), (r * 0.45, h * 0.12, h * 0.1), (0, h * 0.09)], f, w * 0.45)]
     if lleno:
-        out.append(_disc(r * 0.925 - w * 0.6, h * 0.72, f, lleno))
+        out.append(_disc(r * 0.925 - w * 0.6, h * NIVEL["cuenco"], f, lleno))
     return out
 
 
@@ -228,3 +232,69 @@ def hacer(pieza, alto, fino=False, contenido=None):
     for p in parts:
         p.verts = (p.verts - np.array([0, 0, z.min()])) * (alto / np.ptp(z))
     return parts
+
+
+def perfil(pieza, alto, fino=True):
+    """The outline of a turned piece around its wall, (radius, height) from its middle, from the axis to the axis."""
+    v, n = hacer(pieza, alto, fino)[0].verts, 128 if fino else 28
+    p = v.reshape(-1, n, 3)[:, 0, [0, 2]] - [0, alto / 2]
+    p[[0, -1], 0] = 0.0
+    return p
+
+
+def pocos(q, error):
+    """A line with only the points it needs to stay within `error` m of itself."""
+    a, b = q[0], q[-1]
+    t = (b - a) / max(np.linalg.norm(b - a), 1e-12)
+    d = np.abs((q[:, 0] - a[0]) * t[1] - (q[:, 1] - a[1]) * t[0]) if np.ptp(q, 0).max() and not np.allclose(a, b) else np.linalg.norm(q - a, axis=1)
+    k = int(d.argmax())
+    return [a, b] if d[k] <= error or len(q) < 3 else [*pocos(q[:k + 1], error)[:-1], *pocos(q[k:], error)]
+
+
+def envolvente(p, error=0.0006, n=32):
+    """Points of a turned piece as if it were full."""
+    lado = []
+    for q in p[np.lexsort((p[:, 0], p[:, 1]))]:       # the outer side of its outline, from the bottom up
+        while len(lado) > 1 and (lado[-1][0] - lado[-2][0]) * (q[1] - lado[-2][1]) - (lado[-1][1] - lado[-2][1]) * (q[0] - lado[-2][0]) <= 0:
+            lado.pop()
+        lado.append(q)
+    lado = np.array(pocos(np.array(lado), error))
+    a = np.arange(n) * 2 * np.pi / n
+    return np.concatenate([np.stack([r * np.cos(a), r * np.sin(a), np.full(n, z)], 1) for r, z in lado if r > 1e-6])
+
+
+def gajos(p, error=0.0006):
+    """The wall of an outline in few convex pieces (each a polygon, turning left), true to it within `error` m."""
+    k = int(p[:, 0].argmax())
+    p = np.array([*pocos(p[:k + 1], error)[:-1], *pocos(p[k:], error)])
+    giro = lambda a, b, c: (p[b, 0] - p[a, 0]) * (p[c, 1] - p[a, 1]) - (p[b, 1] - p[a, 1]) * (p[c, 0] - p[a, 0])
+    ind = list(range(len(p)))
+    if sum(p[a, 0] * p[b, 1] - p[b, 0] * p[a, 1] for a, b in zip(ind, ind[1:] + ind[:1])) < 0:
+        ind.reverse()
+    tri = []
+    while len(ind) > 3:       # cut the ear that leaves the widest angles
+        best = None
+        for i in range(len(ind)):
+            a, b, c = ind[i - 1], ind[i], ind[(i + 1) % len(ind)]
+            g = giro(a, b, c)
+            if g < -1e-12 or any(giro(a, b, o) > 0 and giro(b, c, o) > 0 and giro(c, a, o) > 0 for o in ind if o not in (a, b, c)):
+                continue
+            q = g / max(np.linalg.norm(p[a] - p[c]), np.linalg.norm(p[a] - p[b]), np.linalg.norm(p[b] - p[c])) ** 2
+            if best is None or q > best[0]:
+                best = q, i, [a, b, c]
+        tri.append(best[2])
+        ind.pop(best[1])
+    piezas = [*tri, ind]
+    for i in range(len(piezas) - 1, 0, -1):      # and join those that together are still convex
+        for j in range(i):
+            A, B = piezas[j], piezas[i]
+            e = next(((x, y) for x, y in zip(A, A[1:] + A[:1]) if any((y, x) == z for z in zip(B, B[1:] + B[:1]))), None)
+            if not e:
+                continue
+            x, y = A.index(e[1]), B.index(e[0])
+            u = A[x:] + A[:x] + (B[y:] + B[:y])[1:-1]
+            if all(giro(*t) >= -1e-10 for t in zip(u, u[1:] + u[:1], u[2:] + u[:2])):
+                piezas[j] = u
+                piezas.pop(i)
+                break
+    return [p[q] for q in piezas]

@@ -98,7 +98,9 @@ def palabras():
             "  Un gato no lleva movimiento: está vivo. Voltea a ver lo que cae o rueda, mueve orejas y cola, respira y parpadea, sentado en su lugar",
             "  Con «pelaje» el pelo se mueve y se aplasta solo, y algo puede caer «sobre» una cosa peluda. Lo pinta Blender y tarda bastante más",
             "  El vapor, el humo y la niebla baja también se mueven, y lo que cae los empuja. Una escena donde solo flota algo no necesita que nada caiga",
-            "  Los demás también tienen peso: se mueven si algo los golpea. No van " + ", ".join(fisica.SIN_FISICA) + ", y lo que cae va vacío",
+            "  Los demás también tienen peso: se mueven si algo los golpea. No van " + ", ".join(fisica.SIN_FISICA),
+            "  El agua, el café, el té y la leche también se mueven: si algo golpea o cae en una cosa con «contenido», salpica, flota lo que pesa poco y se derrama si se vuelca",
+            "    Algo puede caer «dentro» de un cuenco lleno. Un solo líquido por video, sin pelaje. Lo pinta Blender y tarda bastante más",
             "", PLUMA]
     return "\n".join(out)
 

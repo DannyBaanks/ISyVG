@@ -1,0 +1,11 @@
+{
+  "escena": "vaso que se vuelca",
+  "video": {"segundos": 2.5, "fps": 24},
+  "lugar": "mesa_madera",
+  "luz": "ventana",
+  "camara": "tres_cuartos",
+  "cosas": [
+    {"pieza": "vaso", "contenido": "agua"},
+    {"pieza": "esfera", "material": "acero", "alto_cm": 6, "junto_a": "vaso", "separacion_cm": 6, "movimiento": "cae", "desde_cm": 12, "empuje": "fuerte"}
+  ]
+}
