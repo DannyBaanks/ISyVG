@@ -6,7 +6,8 @@
 // It never learns what a "cup" is. No clock, no random numbers.
 
 import RAPIER from "@dimforge/rapier3d-deterministic-compat";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { Agua, FORMAS } from "./agua.mjs";
 
 const e = JSON.parse(readFileSync(0, "utf8"));
 await RAPIER.init();
@@ -28,16 +29,33 @@ function shape(f) {
   throw new Error(`forma desconocida: ${f.tipo}`);
 }
 
+// Something turned that things go into: its wall in convex pieces, `gajos`, all around.
+function hollow(c, body, n = 32) {
+  const { m, c: z, i } = new FORMAS.torno(c.solido).masa(c.densidad), out = [];
+  for (let k = 0; k < n; k++) for (const g of c.gajos) {
+    const points = [k, k + 1].flatMap((q) => g.flatMap(([r, h]) => [r * Math.cos(q * 2 * Math.PI / n), r * Math.sin(q * 2 * Math.PI / n), h]));
+    const col = RAPIER.ColliderDesc.convexHull(new Float32Array(points));
+    if (!col) continue;
+    out.length ? col.setDensity(0) : col.setMassProperties(m, v3([0, 0, z]), v3(i), { x: 0, y: 0, z: 0, w: 1 });
+    out.push(world.createCollider(col.setFriction(c.rozamiento).setRestitution(c.restitucion), body));
+  }
+  return out;
+}
+
 const bodies = e.cuerpos.map((c) => {
   const desc = (c.fijo ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic())
     .setTranslation(...c.p).setRotation({ x: c.q[0], y: c.q[1], z: c.q[2], w: c.q[3] })
     .setLinvel(...(c.v ?? [0, 0, 0])).setCcdEnabled(!c.fijo);
   const body = world.createRigidBody(desc);
   // A coat gives. Its whole outline says how much it weighs, but what is hard is the skin below.
-  const col = shape(c.blando?.forma ?? c.forma).setFriction(c.rozamiento).setRestitution(c.restitucion);
+  if (c.gajos) return { ...c, body, cols: hollow(c, body) };
+  const col = shape(c.blando?.forma ?? c.forma);
+  col.setFriction(c.rozamiento).setRestitution(c.restitucion);
   if (!c.fijo) col.setDensity(c.blando ? 0 : c.densidad);
   if (c.blando) world.createCollider(shape(c.forma).setDensity(c.densidad).setSensor(true), body);
-  return { ...c, body, col: world.createCollider(col, body) };
+  const cols = [world.createCollider(col, body)], foot = c.forma.pie;
+  if (foot) cols.push(world.createCollider(shape(foot).setTranslation(0, 0, foot.z).setDensity(0).setFriction(c.rozamiento).setRestitution(c.restitucion), body));
+  return { ...c, body, cols };
 });
 const free = bodies.filter((b) => !b.fijo);
 const pairs = [];
@@ -55,7 +73,7 @@ function cushion(p) {
   let { alto: H, solido: t } = b.blando;
   if (o.blando) H += o.blando.alto, t += o.blando.solido;
   if (b.body.isSleeping() && (o.fijo || o.body.isSleeping())) return void (p.push = p.kept ?? 0);
-  if (!b.col.contactCollider(o.col, H)) return;
+  if (!o.cols.some((x) => b.cols[0].contactCollider(x, H))) return;
   const q = b.body.rotation(), at = b.body.translation(), c = b.body.worldCom(), co = o.body.worldCom();
   const v = b.body.linvel(), w = b.body.angvel(), vo = o.body.linvel(), wo = o.body.angvel();
   const x0 = (t / H) ** 3, go = p.go, near = reach(o.blando?.forma ?? o.forma) + H, m = o.fijo ? b.body.mass() : Math.min(b.body.mass(), o.body.mass());
@@ -65,9 +83,14 @@ function cushion(p) {
     const s = turn(q, { x: px, y: py, z: pz });
     s.x += at.x; s.y += at.y; s.z += at.z;
     if (!o.fijo && Math.hypot(s.x - co.x, s.y - co.y, s.z - co.z) > near) continue;
-    const hit = o.col.projectPoint(s, false);
-    if (!hit || hit.isInside) continue;
-    const d = { x: s.x - hit.point.x, y: s.y - hit.point.y, z: s.z - hit.point.z }, gap = Math.hypot(d.x, d.y, d.z);
+    let gap = Infinity, d;
+    for (const x of o.cols) {
+      const hit = x.projectPoint(s, false);
+      if (!hit) continue;
+      if (hit.isInside) { gap = 0; break; }
+      const a = { x: s.x - hit.point.x, y: s.y - hit.point.y, z: s.z - hit.point.z }, m = Math.hypot(a.x, a.y, a.z);
+      if (m < gap) gap = m, d = a;
+    }
     if (gap >= H || gap < 1e-7) continue;
     d.x /= gap; d.y /= gap; d.z /= gap;
     const n = turn(q, { x: nx, y: ny, z: nz }), face = -(n.x * d.x + n.y * d.y + n.z * d.z);
@@ -103,7 +126,7 @@ function touching(p) {
   // A pair exists before it touches (Rapier looks a bit ahead), so what counts
   // is that the solver has a contact to hold.
   let yes = false;
-  world.contactPair(a.col, b.col, (m) => {
+  for (const x of a.cols) for (const y of b.cols) world.contactPair(x, y, (m) => {
     yes ||= m.numSolverContacts() > 0;
     // A mesh leaves those of its last triangles out: there, being this close is touching.
     if (a.forma.tipo === "malla" || b.forma.tipo === "malla") for (let i = 0; i < m.numContacts(); i++) yes ||= m.contactDist(i) < 5e-4;
@@ -136,6 +159,8 @@ const pose = () => Object.fromEntries(free.map(({ id, body }) => [id, {
 }]));
 
 const frames = [], touches = [];
+// The liquid of a frame goes to a file: where each bit is, and whether it is on its own.
+const keep = (n) => writeFileSync(`${e.agua.carpeta}/agua_${String(n).padStart(3, "0")}.bin`, Buffer.from(wet.x.buffer, 0, wet.np * 12));
 world.updateSceneQueries?.();
 const soft = bodies.some((b) => b.blando);
 const advance = () => {
@@ -159,10 +184,62 @@ if (e.asienta) {
   for (const b of free) if (!b.suelta) b.body.setLinvel(v3([0, 0, 0]), false), b.body.setAngvel(v3([0, 0, 0]), false);
   for (const p of pairs) p.on = touching(p);
 }
+function place(col, p) {
+  const q = turn(col.rotation(), p), t = col.translation();
+  return [q.x + t.x, q.y + t.y, q.z + t.z];
+}
+
+// What a body leans on this instant: where, and which way it cannot go.
+function leans(id) {
+  const out = [];
+  for (const p of pairs) {
+    if (p.a.id !== id && p.b.id !== id) continue;
+    const u = (p.a.id === id ? p.a : p.b).body;
+    for (const y of p.a.cols) for (const z of p.b.cols) world.contactPair(y, z, (m, flipped) => {
+      const n = arr(m.normal()), [c, o] = flipped ? [z, y] : [y, z];
+      for (let i = 0; i < m.numContacts(); i++) {
+        // What the engine calls the distance is from when they met: here, where both points are now.
+        const x = place(c, m.localContactPoint1(i)), w = place(o, m.localContactPoint2(i));
+        if ((w[0] - x[0]) * n[0] + (w[1] - x[1]) * n[1] + (w[2] - x[2]) * n[2] > 1e-3) continue;
+        const v = arr(u.velocityAtPoint(v3(x)));
+        out.push([x, n]);
+        if (Math.hypot(...v) > 0.02) continue;
+        // It grips: it cannot slide either.
+        const t = Math.abs(n[2]) > 0.7 ? [1, 0, 0] : [0, 0, 1], a = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+        out.push([x, a], [x, [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]]);
+      }
+    });
+  }
+  return out;
+}
+let wet = null, left = 0, span = 0;
+const liquid = [];
+if (e.agua) {
+  wet = new Agua(e.agua, bodies, e.gravedad);
+  for (const { id, nivel } of e.agua.servido) wet.sirve(id, nivel);
+  pairs.forEach((p) => (p.on = touching(p)));
+}
+// The liquid takes longer steps than the bodies; its push is dealt out among theirs.
+const soak = () => {
+  if (!left) {
+    left = Math.max(1, Math.min(e.agua.cada, Math.floor(2.5 * wet.h / (wet.rapido() + 0.2) / e.dt)));
+    span = left;
+    wet.empuja(span * e.dt, leans);
+  }
+  for (const { imp, body, fijo } of wet.cuerpos) {
+    if (fijo || imp.every((q) => q === 0)) continue;
+    body.applyImpulse(v3([0, 1, 2].map((k) => imp[k] / span)), true);
+    body.applyTorqueImpulse(v3([3, 4, 5].map((k) => imp[k] / span)), true);
+  }
+};
 let before = null, climb = 0, first = null;
 for (let step = 0; step < e.cuadros * e.pasos_por_cuadro; step++) {
   // Frame 0 is the instant of letting go, before any step.
-  if (step % e.pasos_por_cuadro === 0) frames.push({ t: step * e.dt, cosas: pose() });
+  if (step % e.pasos_por_cuadro === 0) {
+    frames.push({ t: step * e.dt, cosas: pose() });
+    if (wet) keep(frames.length - 1);
+  }
+  if (wet) soak();
   for (const b of free) {
     // Rolling resistance (Coulomb: mu m g r against the spin), which Rapier
     // does not have. Only while it rests on something: air does not brake it.
@@ -184,6 +261,7 @@ for (let step = 0; step < e.cuadros * e.pasos_por_cuadro; step++) {
     }
     p.on = now;
   }
+  if (wet && --left === 0) wet.mueve(span * e.dt);
   const now = energy();
   if (!Number.isFinite(now)) throw new Error(`la simulación se rompió en el paso ${step + 1}`);
   if (before !== null) climb = Math.max(climb, now - before);

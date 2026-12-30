@@ -73,12 +73,12 @@ La misma escena da el mismo PNG, byte por byte, en la misma computadora y con el
 Un video es la misma escena más lo que cae. `video.py` la resuelve como foto, `fisica.py` convierte cada cosa en un cuerpo con forma, peso, fricción y rebote, y Rapier (compilación determinista, 480 pasos por segundo) dice dónde está cada uno en cada cuadro. Es un motor aparte, como Bob y Blender: recibe formas y devuelve posiciones, sin saber qué es una taza.
 
 - **Todo pesa.** También lo que nadie empuja. Si el libro se queda quieto es porque la física lo deja quieto.
-- **Las formas son las que se pintan.** Esfera, caja y cilindro exactos; el vaso y la botella, su envolvente. La naranja de la foto es un poco achatada y la que rueda es redonda, porque si no se hundiría en la mesa a cada vuelta. Lo que es hondo o se sostiene recargado se rechaza en vez de fingirlo.
+- **Las formas son las que se pintan.** Esfera, caja y cilindro exactos; el vaso y la botella, su envolvente sobre un pie de cilindro, para que parados no se mezan; el cuenco, su pared de verdad en trozos convexos, para que algo pueda caer adentro. La naranja de la foto es un poco achatada y la que rueda es redonda, porque si no se hundiría en la mesa a cada vuelta. El plato y el cuadro recargado se rechazan en vez de fingirlos.
 - **El rodado frena con su propia ley.** Rapier no trae resistencia a rodar; se aplica un par contrario al giro (μ·m·g·r), solo mientras la cosa está apoyada.
 - **Con pelo pinta Blender.** Tarda mucho más que Bob: de 25 a 40 segundos por cuadro en `rapida` con cuatro núcleos.
 - **Una cámara y una luz para todo el video.** El encuadre cuenta todo el recorrido, no solo dónde acaba, y la exposición se mide una vez. Los cuadros donde nada se movió se copian.
 - **Bob mueve la pieza, no la malla.** Cada malla se guarda una vez y Bob la gira y la pone en su lugar, así la veta de la madera va con ella.
-- **Avisa** si algo se salió de la mesa, si no alcanzó a quedarse quieto, si se volcó algo con líquido o si algo quedó sobre la boca de una cosa hueca, que para la física es maciza.
+- **Avisa** si algo se salió de la mesa, si no alcanzó a quedarse quieto, si se volcó una vela o si algo quedó sobre la boca de una cosa hueca, que para la física es maciza.
 
 El plan de usar Rapier como motor aparte es de Muse, que lanzó el mismo reto a tres modelos. La forma de meterlo en el SDK viene de la entrega de Qwen 4 y la física, de la de DeepSeek 4.1.
 
@@ -153,6 +153,23 @@ En un video, lo que se mueve empuja el aire con su velocidad. La niebla baja est
 La luz también cambia: atravesar una nube cuesta mucho más, así que un cuadro lleva menos muestras (`CON_NUBES`). Los cuadros vecinos no se mezclan, porque en la niebla que avanza dejarían fantasmas.
 
 Lo que no hace: el calor que cruza la columna sale hasta 25 % arriba del que se dio, porque la malla es gruesa. La niebla ligera y la densa son parejas y no se mueven. La vela encendida no se apaga a medio video, el vapor no moja y la cola y la cabeza del gato no empujan el aire. La opacidad y los vatios son estimaciones, no medidas.
+
+### Un líquido que se mueve
+
+`agua.py` decide qué líquido se mueve y qué tan fino, y `motor/agua.mjs` lo resuelve en el mismo proceso que Rapier. Primero se simula la escena con los líquidos quietos. Si nada tocó el recipiente ni lo movió, ahí acaba: el agua se pinta como en una foto. Si algo lo tocó, se simula otra vez con el líquido suelto y el recipiente con su pared de verdad.
+
+1. **El movimiento.** El líquido son partículas, y en cada paso una malla armada alrededor de ellas busca la presión con la que ni se amontonan ni cruzan lo sólido (APIC, con la parte sólida de cada cara). Un cuerpo en el agua entra en esa misma cuenta, así que flota, se hunde o se deja llevar por su peso y nadie lo escribe. Cada líquido trae densidad, tensión superficial y viscosidad.
+2. **El charco.** Sobre una mesa el agua queda a unos 3 mm, menos de lo que mide una celda. Ahí se ve desde arriba: qué tan honda está en cada lugar (`motor/charco.mjs`). La orilla avanza con un ángulo y regresa con otro mucho menor, y entre los dos se queda donde está. Por eso el charco conserva su forma en vez de encogerse.
+3. **Las gotas sueltas** que vuelan lejos salen de la malla y siguen solas. Chocan con todo igual que las demás.
+4. **La superficie** se arma aparte (`motor/piel.mjs`), a partir de dónde quedó el líquido en cada cuadro. Lo que se aparta de lo liso menos de lo que la malla distingue se quita, porque en un espejo hasta una décima de milímetro se nota. El dibujo no cambia nada de lo que pasó.
+
+El movimiento usa solo sumas, restas, multiplicaciones, divisiones y raíces. La misma escena da la misma agua, y una prueba lo revisa repitiendo una toma en la misma computadora.
+
+Casi todo lo que se ve del agua es lo que refleja. Con luz de `ventana` y un líquido suelto se agrega otra ventana más tenue al fondo, donde la cámara la encuentra en el charco. Los cuadros vecinos no se mezclan, porque dejarían fantasmas.
+
+Los videos llevan 100 mil partículas en `rapida`, 300 mil en `normal` y 600 mil en `fina`. En `fina`, simular el vaso toma unos 8 segundos por cuadro y la naranja unos 11. Pintarlo en 1600 × 1000 toma alrededor de 20 en una RTX 4060. ISyVG pinta con el procesador; esa medida se tomó cambiando a mano el dispositivo de Cycles.
+
+Lo que no hace: dos líquidos en un mismo video, mojar el pelaje, soltar vapor cuando se mueve, empapar la madera ni formar burbujas. La tensión y la viscosidad del agua son las de las tablas. Las del café, el té y la leche, los ángulos de la orilla y lo que frena la madera son estimaciones.
 
 ## 5. El corpus que crece solo
 

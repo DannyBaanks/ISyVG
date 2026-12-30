@@ -55,9 +55,8 @@ def cambia(**cosa):
     (cambia(desde_cm=-4), "DESDE:desde_cm"),
     (cambia(empuje="patada"), "EMPUJE:patada"),
     (cambia(empuje=["suave"]), "EMPUJE:['suave']"),
-    (cambia(pieza="cuenco"), "SIN_FISICA:cuenco"),
+    (cambia(pieza="plato"), "SIN_FISICA:plato"),
     (cambia(pieza="vela"), "SE_DERRAMA:vela"),
-    (cambia(pieza="taza", contenido="te"), "SE_DERRAMA:contenido"),
     (cambia(material="queso"), "MATERIAL_DESCONOCIDO:queso"),   # the picture's own rules still hold
 ])
 def test_what_cannot_be_simulated_is_rejected(escena, huella):

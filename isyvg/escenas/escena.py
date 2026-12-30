@@ -72,6 +72,7 @@ class Plano:
     foco: str | None
     cosas: list[Cosa]
     niebla: str | None = None
+    agua: tuple | None = None         # (which liquid, the file with its surface): it moved from where it was poured
     ojo: tuple = (0, 0, 0)
     mira: tuple = (0, 0, 0)
     lente: float = 85.0
@@ -334,7 +335,7 @@ def resolver(raw, caen=()) -> Plano:
         verts = np.concatenate([p.verts for p in formas.hacer(pieza, cosa.alto) if p.papel != "flama"])
         cosa.casco = _casco(verts, giro=cosa.giro)
         if "dentro" in c:
-            _guardar(cosa, c, n, lista, cual[c["dentro"]], no, aqui)
+            _guardar(cosa, c, n, lista, cual[c["dentro"]], no, aqui, n in caen)
         else:
             _acomodar(cosa, c, cosas, cual, sobre, no, aqui, n in caen)
         if len(mal) == antes:
@@ -441,7 +442,7 @@ def _acomodar(cosa, c, cosas, cual, sobre, no, aqui, cae=False):
     poner(*(best[1] - cosa.casco.mean(0)))
 
 
-def _guardar(cosa, c, n, lista, base, no, aqui):
+def _guardar(cosa, c, n, lista, base, no, aqui, cae=False):
     """Round things inside a bowl, in a ring, each resting on the wall."""
     donde = f"{aqui}.dentro"
     if base.pieza != "cuenco":
@@ -453,8 +454,8 @@ def _guardar(cosa, c, n, lista, base, no, aqui):
     if cosa.pelo:
         no("NO_VA_DENTRO", donde, "El pelo todavía no se aplasta contra un cuenco. Usa junto_a", "pelaje")
         return
-    if base.contenido:
-        no("NO_VA_DENTRO", donde, f"«{base.id}» ya está lleno de {base.contenido}. Quítale «contenido»", "lleno")
+    if base.contenido and not cae:     # what falls into it makes its own room
+        no("NO_VA_DENTRO", donde, f"«{base.id}» ya está lleno de {base.contenido}. Quítale «contenido», o en un video déjala caer: \"movimiento\": \"cae\"", "lleno")
         return
     juntas = {i: o for i, o in enumerate(lista) if isinstance(o, dict) and o.get("dentro") == c["dentro"]}
     lugar = list(juntas).index(n)

@@ -1,0 +1,11 @@
+{
+  "escena": "naranja al agua",
+  "video": {"segundos": 2.5, "fps": 24},
+  "lugar": "mesa_madera",
+  "luz": "ventana",
+  "camara": "tres_cuartos",
+  "cosas": [
+    {"pieza": "cuenco", "alto_cm": 12, "color": "turquesa", "contenido": "agua"},
+    {"pieza": "naranja", "dentro": "cuenco", "movimiento": "cae", "desde_cm": 30}
+  ]
+}

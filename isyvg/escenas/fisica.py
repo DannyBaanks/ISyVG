@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import animal, formas, pelo
+from . import agua, animal, formas, pelo
 from .cycles import MotorError
 
 AQUI = Path(__file__).with_name("motor")
@@ -50,7 +50,7 @@ HUECAS = tuple(LLENO)
 
 # What stands on nothing analytic yet. A solid shape in its place would lie:
 # an orange would rest on an invisible lid instead of going in.
-SIN_FISICA = {"cuenco": "es hondo", "plato": "es hondo", "cuadro": "se sostiene recargado"}
+SIN_FISICA = {"plato": "es hondo", "cuadro": "se sostiene recargado"}
 
 
 def _forma(cosa):
@@ -70,7 +70,11 @@ def _forma(cosa):
     r = float(np.hypot(body[:, 0], body[:, 1]).max())
     if cosa.pieza in ("taza", "cilindro", "vela"):   # the handle hits nothing
         return {"tipo": "cilindro", "medio_alto": h / 2, "r": r}, r
-    return {"tipo": "envolvente", "puntos": np.unique(body.round(5), axis=0).tolist()}, r
+    # Round and flat at once: a cylinder for a foot, so that it stands still, and its outline from a hair above.
+    puntos = formas.envolvente(formas.perfil(cosa.pieza, h))
+    pie = float(np.hypot(*puntos[puntos[:, 2] < puntos[:, 2].min() + 1e-6, :2].T).max())
+    puntos[:, 2] = np.maximum(puntos[:, 2], 0.0005 - h / 2)
+    return {"tipo": "envolvente", "puntos": puntos.round(6).tolist(), "pie": {"tipo": "cilindro", "medio_alto": 0.002, "r": round(pie, 6), "z": 0.002 - h / 2}}, r
 
 
 def _blando(cosa, forma):
@@ -92,21 +96,46 @@ def _blando(cosa, forma):
             "puntos": np.column_stack([x, normal, np.full(n, a / n)]).round(7).tolist()}
 
 
-def cuerpo(cosa, sube=0.0, v=(0.0, 0.0, 0.0)):
-    """A thing of the scene as a rigid body, `sube` metres above its place."""
+def solido(cosa):
+    """The thing as a liquid meets it: a ball, a box or something turned, with its hollow."""
+    if cosa.pieza in animal.ANIMALES:
+        return None
+    forma = _forma(cosa)[0]
+    if forma["tipo"] in ("esfera", "caja"):
+        return forma
+    return {"tipo": "torno", "perfil": formas.perfil(cosa.pieza, cosa.alto).round(6).tolist()}
+
+
+def _lleno(cosa):
+    """What a bowl holds, in times its own weight."""
+    p = formas.perfil(cosa.pieza, cosa.alto)
+    pared = abs(np.pi * np.sum((p[1:, 1] - p[:-1, 1]) * (p[1:, 0] ** 2 + p[1:, 0] * p[:-1, 0] + p[:-1, 0] ** 2) / 3))
+    return 1000 * agua.cabe(cosa) / (MATERIA[cosa.material][0] * pared)
+
+
+def cuerpo(cosa, sube=0.0, v=(0.0, 0.0, 0.0), moja=False):
+    """A thing of the scene as a rigid body, `sube` metres above its place. moja: there is a liquid that moves."""
     densidad, roza, rebota = MATERIA[cosa.material]
+    if cosa.pieza == "cuenco" and not moja:      # always hollow; what is in it, if it stays still, only weighs
+        c = cuerpo(cosa, sube, v, moja=True)
+        return c | {"densidad": densidad * (1 + (_lleno(cosa) if cosa.contenido else 0))}
     lleno = LLENO.get(cosa.pieza, 1.0)
     densidad *= lleno
-    if cosa.contenido:
+    if cosa.contenido and not moja:
         densidad += 1000 * (1 - lleno) * 0.8
     forma, r = _forma(cosa)
     x, y, z = cosa.at
     blando = _blando(cosa, forma)
     # malla() turns by +giro with row vectors, which is a turn of +giro around z.
-    return {"id": cosa.id, "forma": forma, "fijo": cosa.pieza in animal.ANIMALES, "radio": r, "densidad": densidad, "rozamiento": roza, "restitucion": rebota,
+    c = {"id": cosa.id, "forma": forma, "fijo": cosa.pieza in animal.ANIMALES, "radio": r, "densidad": densidad, "rozamiento": roza, "restitucion": rebota,
             "blando": blando,
             "rodar": 0 if blando or cosa.pieza in ("libro", "caja") else RUEDA.get(cosa.pieza, RUEDA_OTRA),
             "p": [x, y, z + cosa.alto / 2 + sube], "q": [0.0, 0.0, sin(cosa.giro / 2), cos(cosa.giro / 2)], "v": list(v), "suelta": sube > 0 or any(v)}
+    if moja:
+        c["solido"] = solido(cosa)
+        if c["solido"] and c["solido"]["tipo"] == "torno":      # its true wall, and what it holds weighs by itself
+            c |= {"densidad": MATERIA[cosa.material][0], "gajos": [q.round(6).tolist() for q in formas.gajos(formas.perfil(cosa.pieza, cosa.alto))]}
+    return c
 
 
 def suelo(lugar):
@@ -128,28 +157,31 @@ def matriz(q):
                      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
 
 
-def _motor():
-    """The folder with Rapier installed and what runs it."""
+def _motor(mejor="bun"):
+    """The folder with Rapier installed and what runs it. Same numbers with either; for liquids Node is twice as fast."""
     env = os.environ.get("ISYVG_RAPIER")
     casa = Path(env).expanduser() if env else AQUI
-    corre = shutil.which("bun") or shutil.which("node")
+    corre = shutil.which(mejor) or shutil.which("bun") or shutil.which("node")
     if not corre or not (casa / "node_modules/@dimforge/rapier3d-deterministic-compat").is_dir():
         raise MotorError("SIN_RAPIER", f"Para simular hacen falta Bun o Node y Rapier. Instálalo con: cd {AQUI} && bun install")
     return casa, corre
 
 
-def simular(cuerpos, lugar, cuadros, fps, limite=120):
-    """Poses `fps` times a second, touches, masses and energy, as the engine reports them."""
-    casa, corre = _motor()
+def simular(cuerpos, lugar, cuadros, fps, limite=120, agua=None):
+    """Poses `fps` times a second, touches, masses and energy, as the engine reports them.
+
+    agua: what agua.pide() says of a liquid that moves; it leaves its frames in a folder.
+    """
+    casa, corre = _motor("node" if agua else "bun")
     guion = AQUI / "simular.mjs"
     if casa != AQUI:   # modules resolve from where the script is
         guion = casa / "simular.mjs"
-        if not guion.is_file():
-            raise MotorError("SIN_RAPIER", f"Falta simular.mjs en {casa}: copia ahí el de {AQUI}")
+        if falta := [p.name for p in sorted(AQUI.glob("*.mjs")) if not (casa / p.name).is_file()]:
+            raise MotorError("SIN_RAPIER", f"Falta {' y '.join(falta)} en {casa}: copia ahí los .mjs de {AQUI}")
     blandos = any(c["blando"] for c in cuerpos)
     hz = HZ * (FINO if blandos else 1)
     pide = {"dt": 1 / hz, "pasos_por_cuadro": hz // fps, "cuadros": cuadros, "gravedad": G,
-            "asienta": ASIENTA if blandos else 0, "cuerpos": [*suelo(lugar), *cuerpos]}
+            "asienta": ASIENTA if blandos else 0, "cuerpos": [*suelo(lugar), *cuerpos], "agua": agua}
     try:
         p = subprocess.run([corre, str(guion)], cwd=casa, input=json.dumps(pide).encode(), capture_output=True, timeout=limite)
     except subprocess.TimeoutExpired:

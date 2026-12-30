@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import animal, animal_vivo, bob, cycles, fisica, nubes, pelo, pelo_vivo
+from . import agua, animal, animal_vivo, bob, cycles, fisica, nubes, pelo, pelo_vivo
 from .cycles import CALIDAD, MotorError
 from .escena import Plano, Problema, Rechazo, _encuadrar, malla, resolver, suelta
 from .fallos import Corrida
@@ -108,8 +108,6 @@ def planificar(raw) -> Plan:
             no("DESDE", f"{aqui}.desde_cm", "Cae desde 0 a 100 cm arriba de su lugar", "desde_cm")
         if not isinstance(c.get("empuje", "nada"), str) or c.get("empuje", "nada") not in fisica.EMPUJES:
             no("EMPUJE", f"{aqui}.empuje", f"Los empujes son: {', '.join(fisica.EMPUJES)}", str(c.get("empuje"))[:40])
-        if c.get("contenido"):
-            no("SE_DERRAMA", f"{aqui}.contenido", "Lo que cae va vacío: aquí los líquidos no se derraman", "contenido")
         if pieza == "vela":
             no("SE_DERRAMA", f"{aqui}.pieza", "Una vela encendida no puede caer: la flama se pintaría de lado", "vela")
         mueve[n] = c
@@ -150,20 +148,61 @@ def _en_mesa(plano):
     return [c for c in plano.cosas if c.pose[1][2] > 0]
 
 
-def simular(plan: Plan):
-    """Run the physics and aim the camera. Returns (plan per frame, report, notices)."""
+def _se_mueven(plan, sale):
+    """The things whose liquid does not stay still: they are touched, they fall or they are pushed."""
+    libres = {c["id"] for c in plan.cuerpos}
+    toca = {k for t in sale["toques"] if set(t["entre"]) <= libres for k in t["entre"]}
+    a, b = sale["cuadros"][0]["cosas"], sale["cuadros"][-1]["cosas"]
+    return [c for c in plan.plano.cosas if c.contenido and (c.id in toca or c.id in plan.caen or np.linalg.norm(np.subtract(a[c.id]["p"], b[c.id]["p"])) > 0.002)]
+
+
+def _mojar(plan, llenas, calidad, carpeta):
+    """The same bodies again, now with the liquid that moves among them."""
+    if len(cuales := sorted({c.contenido for c in llenas})) > 1:
+        raise Rechazo([Problema("DOS_LIQUIDOS", "cosas", f"Aquí se mueven {' y '.join(cuales)} a la vez, y por ahora solo se mueve un líquido por video. Sirve lo mismo en todo, o vacía uno", "DOS_LIQUIDOS")])
+    if con_pelo := next((c for c in plan.plano.cosas if c.pelo), None):
+        raise Rechazo([Problema("PELO_MOJADO", "cosas", f"El pelo de «{con_pelo.id}» todavía no se moja. Quítalo del video o vacía «{llenas[0].id}»", "PELO_MOJADO")])
+    ids = {c.id for c in llenas}
+    cuerpos = [b | {k: v for k, v in fisica.cuerpo(c, moja=True).items() if k in ("solido", "gajos", "densidad")} if c.id in ids or c.pieza not in fisica.HUECAS else b | {"solido": fisica.solido(c)}
+               for b, c in zip(plan.cuerpos, plan.plano.cosas)]
+    pedido = agua.pide(llenas, calidad, carpeta)
+    sale = fisica.simular(cuerpos, plan.plano.lugar, plan.cuadros, plan.fps, 3600, pedido)
+    plano = replace(plan.plano, cosas=[replace(c, contenido=None, caliente=False) if c.id in ids else c for c in plan.plano.cosas])
+    return sale | {"agua": {"liquido": cuales[0], "celda": pedido["celda"], "carpeta": carpeta, "pedido": pedido, "cuerpos": cuerpos}}, plano
+
+
+def simular(plan: Plan, calidad="rapida", carpeta: Path | None = None):
+    """Run the physics and aim the camera. Returns (plan per frame, report, notices).
+
+    With a `carpeta` for it, a liquid that something disturbs moves too.
+    """
     # Hair needs to know where the body was between frames too.
     k = pelo_vivo.HZ // plan.fps if any(c.pelo for c in plan.plano.cosas) else 1
     sale = fisica.simular(plan.cuerpos, plan.plano.lugar, plan.cuadros * k, plan.fps * k)
     if k > 1:
         sale["pasos"], sale["cuadros"] = sale["cuadros"], sale["cuadros"][::k]
-    planos = [_poner(plan.plano, f) for f in sale["cuadros"]]
+    if carpeta and (llenas := _se_mueven(plan, sale)):
+        sale, plano = _mojar(plan, llenas, calidad, carpeta)
+        pieles = agua.superficie(sale["agua"]["pedido"], sale["agua"]["cuerpos"], sale["cuadros"], calidad, carpeta)
+        planos = [replace(_poner(plano, f), agua=(sale["agua"]["liquido"], p)) for f, p in zip(sale["cuadros"], pieles)]
+    else:
+        planos = [_poner(plan.plano, f) for f in sale["cuadros"]]
     # One camera for the whole video, so it has to see all that moves, not only
     # where it ends. What leaves the table is not followed.
     fin = {c.id: c.pose for c in planos[-1].cosas}
     paso = [p.verts for pl in planos[::max(1, plan.fps // 12)] for c in _en_mesa(pl)
             if max(abs(c.pose[0] - fin[c.id][0]).max() * c.alto, abs(c.pose[1] - fin[c.id][1]).max()) > 0.002 for p in malla(c)]
+    if planos[0].agua:         # what matters is what the water does: what falls may come in from above the picture
+        tope = max(c.at[2] + c.alto for c in plan.plano.cosas if c.id not in plan.caen or c.contenido) + 0.05
+        paso = [v for v in (p[p[:, 2] < tope] for p in paso) if len(v)]
     base = replace(planos[-1], cosas=_en_mesa(planos[-1]) or planos[0].cosas)
+    if planos[0].agua and len(v := agua.charco(sale["agua"], len(planos) - 1)):
+        # What spills is the subject: what hit the vessel and rolls away may leave the picture.
+        lleva = {c.id for c in plan.plano.cosas if c.contenido}
+        ve = np.concatenate([v] + [p.verts for pl in planos for c in pl.cosas if c.id in lleva for p in malla(c)])
+        lo, hi = ve.min(0)[:2] - 0.08, ve.max(0)[:2] + 0.08
+        paso = [v] + [q for q in (p[((p[:, :2] > lo) & (p[:, :2] < hi)).all(1)] for p in paso) if len(q)]
+        base.cosas = [c for c in base.cosas if c.id not in plan.caen or ((c.pose[1][:2] > lo) & (c.pose[1][:2] < hi)).all()]
     if base.foco not in {c.id for c in base.cosas}:
         base.foco = None
     _encuadrar(base, paso)
@@ -192,7 +231,7 @@ def _avisos(plan, planos, sale):
             di("NO_REPOSA", n, f"El video acaba y «{c.id}» todavía se mueve. Dale más segundos")
         if R[2, 2] < 0.97 and (c.contenido or c.pieza == "vela"):
             di("VOLCADA", n, f"«{c.id}» se volcó, y " + ("la flama" if c.pieza == "vela" else "lo que tiene adentro") + " se pinta de lado. Usa menos empuje o aléjala")
-        if c.pieza in fisica.HUECAS and any(_encima(pl, c.id, o.id) for pl in planos for o in pl.cosas if o.id != c.id):
+        if c.pieza in fisica.HUECAS and not planos[0].agua and any(_encima(pl, c.id, o.id) for pl in planos for o in pl.cosas if o.id != c.id):
             di("HUECA", n, f"Algo quedó encima de «{c.id}». La física la trata como maciza, así que nada entra en ella")
     return out
 
@@ -272,8 +311,8 @@ def _despierta(c, plan, sale, pasos):
 
 
 def pintar(planos, carpeta: Path, calidad="rapida", hilos=None, limite=600, pelajes=None, fps=24):
-    """One PNG per frame, light measured once: Bob, or Blender if there is hair or something floats. Frames where nothing moved are copied."""
-    if pelajes or nubes.hay(planos[0]):
+    """One PNG per frame, light measured once: Bob, or Blender if there is hair, water that moves or something that floats. Frames where nothing moved are copied."""
+    if pelajes or nubes.hay(planos[0]) or planos[0].agua:
         return cycles.filmar(planos, pelajes or {}, carpeta, calidad, hilos, limite, fps)
     size, spp = CALIDAD[calidad]
     exe = bob.encontrar()
@@ -336,7 +375,8 @@ def video(raw, carpeta, calidad="rapida", hilos=None, gif=False, pinta=True) -> 
     """Solve, simulate, paint every frame and put them together in `carpeta`.
 
     Leaves cuadro_NNN.png, <escena>.mp4 and acta.json. With pinta=False it only
-    simulates: about a second, to see what will happen before painting.
+    simulates, to see what will happen before painting: about a second, or a few
+    minutes if a liquid moves.
     """
     from . import _con_memoria, _leer
     run = Corrida("video", raw)
@@ -347,21 +387,22 @@ def video(raw, carpeta, calidad="rapida", hilos=None, gif=False, pinta=True) -> 
             run.fase("resolver")
             plan = planificar(raw)
             run.fase("pintar")
-            planos, sale, notas = simular(plan)
-            run.fallos(notas, "medir")
-            info = InformeVideo(plan, sale, notas)
-            if pinta:
-                pelajes = mecer(plan, sale, hilos) if any(c.pelo for c in plan.plano.cosas) else None
-                carpeta = Path(carpeta)
-                carpeta.mkdir(parents=True, exist_ok=True)
-                for old in carpeta.glob("cuadro_[0-9][0-9][0-9].png"):   # a longer take must not leave its tail
-                    old.unlink()
-                pngs, info.pintura = pintar(planos, carpeta, calidad, hilos, pelajes=pelajes, fps=plan.fps)
-                run.extra["motor"] = {k: info.pintura[k] for k in ("motor", "tamano")}
-                hechos = [*pngs, *armar(carpeta, plan.plano.nombre.replace(" ", "_") or "video", plan.fps, gif)]
-                info.archivos = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in hechos}
-                info.carpeta = carpeta
-                (carpeta / "acta.json").write_text(json.dumps(_acta(raw, info), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            with tempfile.TemporaryDirectory(prefix="isyvg-agua-") as tmp:
+                planos, sale, notas = simular(plan, calidad, Path(tmp))
+                run.fallos(notas, "medir")
+                info = InformeVideo(plan, sale, notas)
+                if pinta:
+                    pelajes = mecer(plan, sale, hilos) if any(c.pelo for c in plan.plano.cosas) else None
+                    carpeta = Path(carpeta)
+                    carpeta.mkdir(parents=True, exist_ok=True)
+                    for old in carpeta.glob("cuadro_[0-9][0-9][0-9].png"):   # a longer take must not leave its tail
+                        old.unlink()
+                    pngs, info.pintura = pintar(planos, carpeta, calidad, hilos, pelajes=pelajes, fps=plan.fps)
+                    run.extra["motor"] = {k: info.pintura[k] for k in ("motor", "tamano")}
+                    hechos = [*pngs, *armar(carpeta, plan.plano.nombre.replace(" ", "_") or "video", plan.fps, gif)]
+                    info.archivos = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in hechos}
+                    info.carpeta = carpeta
+                    (carpeta / "acta.json").write_text(json.dumps(_acta(raw, info), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             run.fase("medir")
     except Rechazo as e:
         _con_memoria(e.problemas)
