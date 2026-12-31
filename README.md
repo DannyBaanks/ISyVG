@@ -7,7 +7,7 @@ Describe una escena 3D en JSON y genera una foto o un video. Elige los materiale
   <a href="examples/escenas/video/peluda_que_cae.json"><img src="docs/escenas/img/peluda_que_cae.gif" width="390" alt="Una pelota peluda roza un cojín mientras una naranja cae sobre él y comprime las fibras"></a>
 </p>
 
-[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Vapor, humo y niebla](#vapor-humo-y-niebla) · [Agua](#agua) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
+[Retrato del gato](examples/escenas/gato_cara.json) · [Pelaje en movimiento](examples/escenas/video/peluda_que_cae.json) · [Vapor, humo y niebla](#vapor-humo-y-niebla) · [Agua](#agua) · [Tela y viento](#tela-y-viento) · [Antes y después (MP4)](docs/escenas/img/pelaje_antes_y_despues.mp4) · [Generar una foto](#generar-una-foto) · [Simular un video](#simular-un-video)
 
 ## Pelaje y gravedad
 
@@ -69,6 +69,16 @@ python3 -m isyvg.escenas video examples/escenas/video/vaso_que_se_vuelca.json -o
 ```
 
 Blender pinta estos videos y tardan bastante más que los demás. Empieza sin `--calidad`, que usa menos partículas y un cuadro chico. El método y lo que falta están en [cómo se mueve un líquido](docs/escenas/DISENO.md#un-líquido-que-se-mueve).
+
+## Tela y viento
+
+En el [gato en la ventana](examples/escenas/ventana/) un solo aire infla la cortina, rodea al gato y le mueve el pelo. La tela también frena al viento. El gato sigue la orilla de la cortina con la mirada y nadie lo anima. Míralo en grande en el [MP4](docs/escenas/img/gato_en_la_ventana.mp4).
+
+<p align="center">
+  <a href="examples/escenas/ventana/README.md"><img src="docs/escenas/img/gato_en_la_ventana.gif" width="480" alt="Un gato gris sentado en una ventana abierta de noche mientras el viento infla la cortina"></a>
+</p>
+
+Por ahora es un ejemplo con su propio código: la cortina y la ventana todavía no se piden en el JSON.
 
 ## Materiales y luz
 
