@@ -237,3 +237,32 @@ def test_blender_paints_the_spill(vaso, tmp_path, monkeypatch):
     charco = np.zeros_like(dif, bool)
     charco[y.clip(0, 99), x.clip(0, 159)] = True
     assert hecho["motor"] == "blender" and dif[charco].mean() > 3 * dif[~charco].mean() + 1
+
+
+def hundida(bola, hondo, material="acero"):
+    return {"cosas": [{"id": "hondo", "pieza": "cuenco", "alto_cm": hondo, "contenido": "leche"},
+                      {"id": "bola", "pieza": "esfera", "material": material, "alto_cm": bola, "dentro": "hondo", "movimiento": "cae", "desde_cm": 20}]}
+
+
+def test_what_is_too_big_to_sink_in_its_bowl_is_told():
+    def dice(*a):
+        return [p.dice for p in video._asomadas(video.planificar(hundida(*a)))]
+    [p] = dice(8, 7)
+    baja, sube = (float(p.split(k)[1].split()[0]) for k in ("alto_cm a ", "«hondo» a "))
+    assert not dice(baja, 7) and not dice(8, sube)            # both ways out work
+    assert not dice(8, 7, "madera")                           # it floats: nobody expects it covered
+    assert [("alto_cm" in q, "sube" in q) for q in dice(20, 13)] == [(True, False)]     # there is no bowl for that one
+    seca = hundida(8, 7)
+    del seca["cosas"][0]["contenido"]
+    assert not video._asomadas(video.planificar(seca))
+
+
+@rapier
+@pytest.mark.parametrize("bola, tapada", [(8, False), (5, True)])
+def test_the_notice_says_what_the_liquid_does(bola, tapada, tmp_path):
+    _, _, sale, notas = corre(hundida(bola, 7), tmp_path, 1.5)
+    fin = sale["cuadros"][-1]["cosas"]
+    x = gotas(sale, len(sale["cuadros"]) - 1)
+    x = x[np.hypot(*(x[:, :2] - np.array(fin["hondo"]["p"][:2])).T) < 0.07]
+    assert (np.quantile(x[:, 2], 0.97) > fin["bola"]["p"][2] + bola / 200) == tapada
+    assert ("QUEDA_ASOMADA" in {p.codigo for p in notas}) != tapada

@@ -68,10 +68,11 @@ def palabras():
     for k, p in v.PIEZAS.items():
         a, lo, hi = p["alto"]
         more = [w for w, on in (("lleva «contenido»", p.get("llena")), ("aguanta otra cosa «sobre»", p.get("apoyo")), ("lleva «dibujo»", p.get("dibujo")),
-                                (f"guarda «dentro» {' o '.join(v.RUEDAN)}", k == "cuenco")) if on]
+                                (f"guarda «dentro» {' o '.join(v.RUEDAN)}", k == "cuenco"),
+                                *((f"también se le dice «{otro}»", k == es) for otro, es in v.IGUALES.items())) if on]
         out.append(f"  {k:<9} {a} ({lo} a {hi})  {', '.join(p['va']) or 'trae su material'}" + (f"  [{'; '.join(more)}]" if more else ""))
     tinted = ", ".join(k for k, m in v.MATERIALES.items() if m["color"])
-    out += ["  De animales solo hay gato, sentado y atigrado: su color es el del pelo y trae pecho y patas claros. Con la cámara detalle y foco en él, sale su cara. No hay otros animales, personas ni otra comida. Si te piden algo que no está, pinta lo demás y dilo al terminar", "",
+    out += ["  De animales solo hay gato, sentado y atigrado: su color es el del pelo y trae pecho y patas claros. Con la cámara detalle y foco en él, sale su cara. No hay otros animales, personas ni otra comida. Si te piden algo que no está, no lo cambies por otra cosa: pinta lo demás y anótalo en la escena, \"no_tengo\": [\"un paraguas\"]. Si falta lo principal, deja \"cosas\": [] y dilo todo ahí", "",
             "PELO (con \"material\": \"pelaje\"): \"pelo\": \"" + "\", \"".join(v.PELOS) + "\" (" + ", ".join(f"{cm:g}" for cm in v.PELOS.values()) + " cm; en un gato, " + ", ".join(f"{cm:g}" for cm in v.PIEZAS["gato"]["pelos"].values()) + ").",
             "  O con más detalle: \"pelo\": {\"tipo\": \"largo\", \"largo_cm\": 4, \"peso\": 3}. Peso 1 es pelo seco, 0.3 esponjado y 4 pesado o húmedo",
             "  Cómo cae no se pide: el sistema lo calcula con su largo y su peso", "",
@@ -105,9 +106,15 @@ def palabras():
     return "\n".join(out)
 
 
+def _falta(plano):
+    if plano.no_tengo:
+        print(f"FALTA {', '.join(plano.no_tengo)}. Díselo a quien te lo pidió: no sale en la imagen")
+
+
 def _informe(r):
     for c in r.cosas:
         print(f"  {c['id']:<12} se ve {c['visible']:.0%}  caja {c['caja']}")
+    _falta(r.plano)
     for p in r.avisos:
         print(f"AVISO {p.codigo} {p.donde}: {p.dice}")
     if not r.avisos:
@@ -180,6 +187,7 @@ def _video(a):
             print(f"  {t['t']:.2f} s  {' y '.join(f'«{x}»' for x in t['entre'])} se tocan a {t['rapidez']:.2f} m/s")
     quieto = next((f["t"] for n, f in enumerate(r.fisica["cuadros"]) if all(quieta(c) for g in r.fisica["cuadros"][n:] for c in g["cosas"].values())), None)
     print("  todo queda quieto a los " + f"{quieto:.2f} s" if quieto is not None else "  algo se sigue moviendo al final")
+    _falta(r.plan.plano)
     for p in r.avisos:
         print(f"AVISO {p.codigo} {p.donde}: {p.dice}")
     if r.carpeta:

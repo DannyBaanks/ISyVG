@@ -20,6 +20,7 @@ import subprocess
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field, replace
+from math import ceil, floor
 from pathlib import Path
 
 import numpy as np
@@ -216,8 +217,32 @@ def quieta(k):
     return k["dormida"] or max(map(abs, k["v"])) < 0.003 and max(map(abs, k["w"])) < 0.05
 
 
+# How much of the height of a full bowl a heavy thing can take and still end up covered. Measured with
+# steel balls of 3 to 8 cm in milk, in bowls of 7 to 13 cm, falling from 10 to 40 cm.
+CUBRE = 0.83
+
+
+def _asomadas(plan):
+    """What sinks into a full bowl and is too big for it: it pushes the liquid out and stays in sight."""
+    out = []
+    for n, c in enumerate(plan.plano.cosas):
+        hondo = next((o for o in plan.plano.cosas if o.pieza == "cuenco" and o.contenido and o is not c
+                      and np.linalg.norm(o.casco.mean(0) - c.casco.mean(0)) < o.alto), None)
+        if c.id not in plan.caen or not hondo or plan.cuerpos[n]["densidad"] <= agua.LIQUIDOS[hondo.contenido]["densidad"]:
+            continue
+        piso = c.at[2] - hondo.at[2]
+        if piso + c.alto <= CUBRE * hondo.alto:
+            continue
+        cabe = floor((CUBRE * hondo.alto - piso) * 1000) / 10
+        pide = ceil(c.alto / (CUBRE - piso / hondo.alto) * 1000) / 10
+        arregla = [f"Baja su alto_cm a {cabe:g}"] * (cabe >= PIEZAS[c.pieza]["alto"][1]) + [f"sube el de «{hondo.id}» a {pide:g}"] * (pide <= PIEZAS["cuenco"]["alto"][2])
+        out.append(Problema("QUEDA_ASOMADA", f"cosas[{n}]", f"«{c.id}» se hunde, pero mide {c.alto * 100:g} cm y «{hondo.id}» {hondo.alto * 100:g}: saca {hondo.contenido} y queda asomada"
+                            + (". " + " o ".join(arregla) if arregla else ""), f"QUEDA_ASOMADA:{c.pieza}"))
+    return out
+
+
 def _avisos(plan, planos, sale):
-    out, fin = [], sale["cuadros"][-1]["cosas"]
+    out, fin = _asomadas(plan), sale["cuadros"][-1]["cosas"]
 
     def di(codigo, n, dice, *huella):
         out.append(Problema(codigo, f"cosas[{n}]", dice, ":".join([codigo, plan.plano.cosas[n].pieza, *huella])))

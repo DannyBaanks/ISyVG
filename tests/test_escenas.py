@@ -263,3 +263,41 @@ def test_picture_repeats_to_the_byte(tmp_path):
     for n in "ab":
         foto(BIEN, tmp_path / f"{n}.png", "rapida")
     assert (tmp_path / "a.png").read_bytes() == (tmp_path / "b.png").read_bytes(), time.time() - t
+
+
+# ------------------------------------------------------ what is not here
+def test_what_is_missing_is_said_and_the_rest_is_solved(tmp_path, capsys):
+    assert resolver({"cosas": [{"pieza": "taza"}]}).no_tengo == ()
+    for said in (["un paraguas "], "un paraguas"):
+        assert resolver({"cosas": [{"pieza": "taza"}], "no_tengo": said}).no_tengo == ("un paraguas",)
+    (tmp_path / "a.json").write_text('{"cosas": [{"pieza": "taza"}], "no_tengo": ["un paraguas"]}', encoding="utf-8")
+    assert cli.main(["revisar", str(tmp_path / "a.json")]) == 0
+    assert "FALTA un paraguas" in capsys.readouterr().out
+    assert '"no_tengo": ["un paraguas"]' in cli.palabras()
+
+
+@pytest.mark.parametrize("raw, codigo, dice", [
+    ({"cosas": [], "no_tengo": ["una silla"]}, "NADA_QUE_PINTAR", "una silla"),
+    ({"cosas": []}, "SIN_COSAS", "al menos una"),
+    ({"cosas": [{"pieza": "paraguas_rojo"}]}, "PIEZA_DESCONOCIDA", '"no_tengo": ["paraguas rojo"]'),
+    ({"cosas": [{"pieza": "taza"}], "no_tengo": [3]}, "NO_TENGO", "lista"),
+    ({"cosas": [{"pieza": "taza"}], "no_tengo": [" "]}, "NO_TENGO", "lista"),
+])
+def test_what_is_missing_never_becomes_something_else(raw, codigo, dice):
+    with pytest.raises(Rechazo) as e:
+        resolver(raw)
+    [p] = e.value.problemas
+    assert p.codigo == codigo and dice in p.dice
+
+
+def test_a_near_miss_gets_the_name_and_not_the_notice():
+    with pytest.raises(Rechazo) as e:
+        resolver({"cosas": [{"pieza": "tasa"}]})
+    assert "«taza»" in str(e.value) and "no_tengo" not in str(e.value)
+
+
+def test_a_cube_is_a_box():
+    a, b = (resolver({"cosas": [{"pieza": k, "alto_cm": 9}, {"pieza": "esfera", "alto_cm": 5, "sobre": k}]}) for k in ("cubo", "caja"))
+    assert [(c.pieza, c.alto, c.at, c.material) for c in a.cosas] == [(c.pieza, c.alto, c.at, c.material) for c in b.cosas]
+    assert [c.id for c in a.cosas] == ["cubo", "esfera"]      # it is called what it was asked for
+    assert "«cubo»" in cli.palabras() and not set(v.IGUALES) & set(v.PIEZAS) and set(v.IGUALES.values()) <= set(v.PIEZAS)
