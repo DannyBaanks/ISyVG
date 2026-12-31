@@ -171,6 +171,16 @@ Los videos llevan 100 mil partículas en `rapida`, 300 mil en `normal` y 600 mil
 
 Lo que no hace: dos líquidos en un mismo video, mojar el pelaje, soltar vapor cuando se mueve, empapar la madera ni formar burbujas. La tensión y la viscosidad del agua son las de las tablas. Las del café, el té y la leche, los ángulos de la orilla y lo que frena la madera son estimaciones.
 
+### Una tela en el viento
+
+Está en el ejemplo [`ventana`](../../examples/escenas/ventana/), fuera del vocabulario del JSON.
+
+1. **La tela** son nudos unidos por hilos (XPBD con pasos muy cortos). Casi no se estira a lo largo de los hilos, cede en diagonal y se dobla con nada. Un hilo que pasa de 3 % le pasa lo que sobra al vecino. Dos partes que se acercan más de lo que mide el tejido se separan; con menos distancia, los nudos se cuelan entre nudos.
+2. **El aire** es el mismo `Aire` del vapor, con un muro, un hueco y rachas del lado de la calle. Lo que cruza la tela pierde presión según qué tan rápido la cruza. Eso empuja la tela, y la misma cantidad se le quita al aire. La cuenta es implícita, así que la tela nunca regresa el viento de más.
+3. **El gato** es sólido para el aire y para la tela. Mira la orilla de la cortina con la misma atención que en `gato_que_mira`, y a cada mechón le toca el aire que pasa a una celda de su piel.
+
+La misma simulación en la misma computadora da la misma tela, bit por bit. Los límites están en el README del ejemplo.
+
 ## 5. El corpus que crece solo
 
 Lo común es que un fallo se guarde cuando alguien lo confirma y lo explica. Aquí nadie reporta nada.
