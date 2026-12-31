@@ -18,7 +18,7 @@ from math import ceil, cos, hypot, isfinite, pi, radians, sin
 import numpy as np
 
 from . import animal, formas, pelo
-from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, CAMPOS_PELO, COLORES, CONTENIDOS, HUMEAN, LADOS, LUCES, LUGARES,
+from .vocabulario import (CAMARAS, CAMPOS_COSA, CAMPOS_ESCENA, CAMPOS_PELO, COLORES, CONTENIDOS, HUMEAN, IGUALES, LADOS, LUCES, LUGARES,
                           MATERIALES, MAX_COSAS, NIEBLAS, PELO_CM, PELO_PESO, PELOS, PIEZAS, QUISO, RUEDAN, SUBE)
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -72,6 +72,7 @@ class Plano:
     foco: str | None
     cosas: list[Cosa]
     niebla: str | None = None
+    no_tengo: tuple = ()              # what was asked for and is not here, in the words of who wrote the scene
     agua: tuple | None = None         # (which liquid, the file with its surface): it moved from where it was poured
     ojo: tuple = (0, 0, 0)
     mira: tuple = (0, 0, 0)
@@ -205,7 +206,9 @@ def resolver(raw, caen=()) -> Plano:
     def palabra(value, options, codigo, donde, que):
         if isinstance(value, str) and value in options:
             return value
-        no(codigo, donde, f"{que} «{value}» no existe. {_cerca(value, options)}Hay: {', '.join(options)}", str(value)[:40])
+        cerca = _cerca(value, options)
+        falta = "" if cerca or options is not PIEZAS else ". No la cambies por otra: quita esta cosa y anótala en la escena, " + json.dumps({"no_tengo": [str(value)[:40].replace("_", " ")]}, ensure_ascii=False)[1:-1]
+        no(codigo, donde, f"{que} «{value}» no existe. {cerca}Hay: {', '.join(options)}{falta}", str(value)[:40])
         return None
 
     if not isinstance(raw, dict):
@@ -230,7 +233,17 @@ def resolver(raw, caen=()) -> Plano:
     if niebla is not None:
         niebla = palabra(niebla, NIEBLAS, "NIEBLA_DESCONOCIDA", "niebla", "La niebla")
 
+    falta = raw.get("no_tengo", [])
+    if isinstance(falta, str):
+        falta = [falta]
+    if not isinstance(falta, list) or len(falta) > MAX_COSAS or not all(isinstance(f, str) and 0 < len(f.strip()) <= 120 for f in falta):
+        no("NO_TENGO", "no_tengo", "Es una lista con lo que te pidieron y aquí no hay, en palabras: [\"un paraguas\"]")
+        falta = []
+
     lista = raw.get("cosas")
+    if lista == [] and falta and not mal:   # an honest answer, not a mistake to fix
+        no("NADA_QUE_PINTAR", "cosas", f"Quedó dicho que falta: {', '.join(falta)}. Con lo que hay no se puede pintar esto; díselo así a quien te lo pidió. No hay nada que corregir")
+        raise Rechazo(mal)
     if not isinstance(lista, list) or not lista:
         no("SIN_COSAS", "cosas", "Pon al menos una cosa, por ejemplo {\"pieza\": \"taza\"}")
         lista = []
@@ -252,11 +265,14 @@ def resolver(raw, caen=()) -> Plano:
             if k not in CAMPOS_COSA:
                 no("CAMPO_DESCONOCIDO", f"{aqui}.{k}", f"{_campo(k, CAMPOS_COSA)}Los campos son: {', '.join(CAMPOS_COSA)}", "cosa", str(k)[:40])
         pieza = None
+        dicha = None              # as it was asked for: that is its id when it has none
         if "pieza" in c:
-            pieza = palabra(c["pieza"], PIEZAS, "PIEZA_DESCONOCIDA", f"{aqui}.pieza", "La pieza")
+            igual = IGUALES.get(c["pieza"]) if isinstance(c["pieza"], str) else None
+            pieza = igual or palabra(c["pieza"], PIEZAS, "PIEZA_DESCONOCIDA", f"{aqui}.pieza", "La pieza")
+            dicha = c["pieza"] if igual else pieza
         elif len(mal) == antes:   # a wrong field name was already told
             no("SIN_PIEZA", aqui, f"Falta «pieza». Hay: {', '.join(PIEZAS)}")
-        cid = c.get("id") or (pieza if pieza and pieza not in vistos else f"{pieza or 'cosa'}_{n + 1}")
+        cid = c.get("id") or (dicha if dicha and dicha not in vistos else f"{dicha or 'cosa'}_{n + 1}")
         if not isinstance(cid, str) or not NOMBRE.match(cid):
             no("NOMBRE", f"{aqui}.id", "Usa minúsculas, números y guion bajo", "cosa")
             cid = f"cosa_{n + 1}"
@@ -346,7 +362,7 @@ def resolver(raw, caen=()) -> Plano:
         no("REFERENCIA", "foco", f"No hay ninguna cosa «{foco}». Hay: {', '.join(cual)}", "foco")
     if mal:
         raise Rechazo(mal)
-    plano = Plano(nombre, lugar, luz, lado, camara, foco, cosas, niebla)
+    plano = Plano(nombre, lugar, luz, lado, camara, foco, cosas, niebla, tuple(f.strip() for f in falta))
     _encuadrar(plano)
     return plano
 

@@ -104,6 +104,7 @@ CAMARAS = {
 LADOS = {"izquierda": (-1, 0), "derecha": (1, 0), "delante": (0, -1), "detras": (0, 1),
          "delante_izquierda": (-0.7071, -0.7071), "delante_derecha": (0.7071, -0.7071),
          "detras_izquierda": (-0.7071, 0.7071), "detras_derecha": (0.7071, 0.7071)}
+IGUALES = {"cubo": "caja"}         # another name for the same piece
 RUEDAN = ("naranja", "esfera")   # what can lie inside a bowl
 
 # What other models write when they mean one of ours (seen in the exam of Dec 24).
@@ -112,6 +113,6 @@ QUISO = {"tipo": "pieza", "nombre": "id", "alto": "alto_cm", "altura": "alto_cm"
          "objetos": "cosas", "piezas": "cosas", "donde": "sobre, junto_a, dentro o en_cm (cada uno es un campo)"}
 
 MAX_COSAS = 24
-CAMPOS_ESCENA = ("escena", "lugar", "luz", "camara", "foco", "niebla", "cosas")
+CAMPOS_ESCENA = ("escena", "lugar", "luz", "camara", "foco", "niebla", "no_tengo", "cosas")
 CAMPOS_COSA = ("id", "pieza", "material", "color", "pelo", "alto_cm", "contenido", "caliente", "apagada", "dibujo", "giro",
                "sobre", "dentro", "junto_a", "lado", "separacion_cm", "en_cm")

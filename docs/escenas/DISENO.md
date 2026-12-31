@@ -32,6 +32,8 @@ La escena es un dato, no un programa. Por eso un fallo se guarda entero y se pue
 
 Cerrado a propósito. `python3 -m isyvg.escenas palabras` lo imprime completo: dos escenas de ejemplo, los campos, las palabras y cómo se dibuja con la pluma. Es todo lo que un agente necesita leer, y una prueba revisa que los ejemplos y los trazos de la guía funcionen.
 
+Lo que se pide y no está se anota en la escena, `"no_tengo": ["un paraguas"]`: se pinta lo demás y se dice qué faltó. Si falta todo, `"cosas": []` con `no_tengo` contesta `NADA_QUE_PINTAR`, que no es un error por corregir. Es para que un agente no entregue otra cosa en su lugar.
+
 | El agente elige | Hay |
 |---|---|
 | `pieza` | taza, vaso, botella, cuenco, plato, libro, vela, naranja, cuadro, esfera, caja, cilindro, gato |
@@ -168,6 +170,8 @@ El movimiento usa solo sumas, restas, multiplicaciones, divisiones y raíces. La
 Casi todo lo que se ve del agua es lo que refleja. Con luz de `ventana` y un líquido suelto se agrega otra ventana más tenue al fondo, donde la cámara la encuentra en el charco. Los cuadros vecinos no se mezclan, porque dejarían fantasmas.
 
 Los videos llevan 100 mil partículas en `rapida`, 300 mil en `normal` y 600 mil en `fina`. En `fina`, simular el vaso toma unos 8 segundos por cuadro y la naranja unos 11. Pintarlo en 1600 × 1000 toma alrededor de 20 en una RTX 4060. ISyVG pinta con el procesador; esa medida se tomó cambiando a mano el dispositivo de Cycles.
+
+Algo que pesa más que el líquido y es muy grande para su cuenco lo saca y queda a la vista. El aviso `QUEDA_ASOMADA` lo dice, con el tamaño que sí quedaría cubierto.
 
 Lo que no hace: dos líquidos en un mismo video, mojar el pelaje, soltar vapor cuando se mueve, empapar la madera ni formar burbujas. La tensión y la viscosidad del agua son las de las tablas. Las del café, el té y la leche, los ángulos de la orilla y lo que frena la madera son estimaciones.
 
